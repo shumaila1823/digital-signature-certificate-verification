@@ -1,0 +1,1169 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Signature Verification Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an examination-office desk. Document "paper" on the left, the signing/verification
+   instruments on the right, the verdict stamped full-width below. Violet = office stamp ink. */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --paper:#fbfcfe; --ink:#161b2c; --muted:#5b6278; --line:#d5d9e4;
+  --accent:#4a3aa8; --accent-soft:#e9e6f8; --ok:#11734b; --ok-soft:#e1f3ea; --bad:#b4271c; --bad-soft:#fbe7e4;
+  --warn:#8a5a00; --warn-soft:#fbefd2; --code-bg:#f1f3f8; --diff:#ffd6d1;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1b1e29; --paper:#202432; --ink:#e8eaf2; --muted:#9aa1b8; --line:#2f3446;
+  --accent:#a99cf2; --accent-soft:#2a2550; --ok:#5ad19a; --ok-soft:#163327; --bad:#ff8a7d; --bad-soft:#3a1d1a;
+  --warn:#f0c062; --warn-soft:#3a2e12; --code-bg:#151824; --diff:#5a2620; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1b1e29; --paper:#202432; --ink:#e8eaf2; --muted:#9aa1b8; --line:#2f3446;
+  --accent:#a99cf2; --accent-soft:#2a2550; --ok:#5ad19a; --ok-soft:#163327; --bad:#ff8a7d; --bad-soft:#3a1d1a;
+  --warn:#f0c062; --warn-soft:#3a2e12; --code-bg:#151824; --diff:#5a2620; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;font-stretch:80%;line-height:1.02}
+h2{font-size:20px;font-weight:700;font-stretch:88%}
+h3{font-size:15px;font-weight:700;font-stretch:90%}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:13px}
+.label{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+header.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between;padding-block:28px 18px}
+header.top .lede{max-width:60ch;color:var(--muted);margin-top:10px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;color:var(--accent);letter-spacing:.04em;margin-bottom:8px}
+.algo{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-family:var(--f-mono);font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--muted)}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto}
+nav.tabs a{padding:10px 14px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:600 14px var(--f-body);border-radius:6px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] button.primary{color:#14112b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary{color:#14112b}}
+button.attack{border-style:dashed}
+button.attack[aria-pressed="true"]{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);border-style:solid}
+button:disabled{opacity:.5;cursor:not-allowed}
+select,input[type=text],input[type=number]{font:14px var(--f-body);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
+/* the document paper */
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px rgba(20,24,40,.45);padding:22px 22px 14px;position:relative}
+.paper .letterhead{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px}
+.paper .letterhead b{font-family:var(--f-display);font-stretch:80%;font-size:16px;letter-spacing:.02em}
+.paper textarea{width:100%;min-height:270px;border:0;background:transparent;color:var(--ink);font:14px/1.6 var(--f-mono);resize:vertical;padding:0}
+.hashline{font-family:var(--f-mono);font-size:12.5px;word-break:break-all;line-height:1.5;font-variant-numeric:tabular-nums}
+.hashline .d{background:var(--diff);border-radius:2px}
+pre.json{background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0;font:12px/1.5 var(--f-mono);overflow:auto;max-height:240px;white-space:pre}
+.sigbox{font:12px/1.45 var(--f-mono);word-break:break-all;background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-height:92px;overflow:auto}
+.note{font-size:13px;color:var(--muted)}
+/* verdict */
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 26px;align-items:start}
+@media (max-width:640px){.verdict{grid-template-columns:minmax(0,1fr)}}
+.stamp{font-family:var(--f-display);font-weight:800;font-stretch:75%;font-size:34px;letter-spacing:.06em;padding:8px 18px;border:4px double currentColor;border-radius:6px;transform:rotate(-4deg);display:inline-block;text-transform:uppercase;line-height:1;margin:8px 4px}
+.stamp.ok{color:var(--ok)} .stamp.bad{color:var(--bad)} .stamp.idle{color:var(--muted);border-style:dashed}
+.code{font-family:var(--f-mono);font-weight:500;font-size:14px;padding:2px 8px;border-radius:4px;display:inline-block}
+.code.ok{background:var(--ok-soft);color:var(--ok)} .code.bad{background:var(--bad-soft);color:var(--bad)}
+table.checks{width:100%;border-collapse:collapse;font-size:13.5px}
+table.checks td{padding:6px 6px;border-top:1px solid var(--line);vertical-align:top}
+table.checks td:first-child{width:56px}
+.pill{font:600 11px var(--f-mono);padding:2px 7px;border-radius:99px;display:inline-block;letter-spacing:.03em}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.na{background:var(--code-bg);color:var(--muted)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:520px){.split{grid-template-columns:minmax(0,1fr)}}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:13.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+/* verify tab */
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.drop.has{border-style:solid;border-color:var(--accent)}
+.drop input{font-size:13px;max-width:100%}
+.scen{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.scen button{text-align:left;font-weight:500;display:flex;gap:10px;align-items:flex-start;padding:9px 10px}
+.scen button .id{font-family:var(--f-mono);font-size:12px;color:var(--accent);padding-top:1px}
+.scen button .exp{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-top:2px}
+.scen button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tree{display:flex;flex-direction:column;gap:0}
+.node{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.node .nm{font-weight:600}
+.node .sub{font-size:12.5px;color:var(--muted)}
+.node.l1{padding-left:18px}.node.l2{padding-left:36px}
+.node.l1 .nm::before,.node.l2 .nm::before{content:"└ ";color:var(--muted);font-family:var(--f-mono)}
+/* elgamal */
+table.work{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.work th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.work td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.work td.r{font-family:var(--f-mono);font-weight:500;white-space:nowrap}
+.math{font-family:var(--f-mono);font-size:13px}
+.ins{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.err{color:var(--bad);font-size:13.5px;font-weight:500}
+.ok-t{color:var(--ok);font-weight:600}
+.status{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.dot.ready{background:var(--ok)}
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+@media (prefers-reduced-motion:no-preference){.stamp{transition:transform .25s ease}.stamp.pop{animation:pop .3s ease}}
+@keyframes pop{0%{transform:rotate(-4deg) scale(1.15)}100%{transform:rotate(-4deg) scale(1)}}
+</style>
+
+<style>
+/* ===== v2 visual refresh ===== */
+body{background:radial-gradient(1200px 500px at 85% -120px,var(--accent-soft),transparent 70%),var(--bg)}
+header.top{background:linear-gradient(135deg,var(--accent-soft),var(--surface) 70%);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin-top:16px;margin-bottom:18px;box-shadow:0 18px 40px -28px rgba(74,58,168,.55)}
+h1{background:linear-gradient(90deg,var(--accent),#d6336c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip{border-radius:99px;background:var(--surface)}
+nav.tabs{border:0;gap:6px;background:var(--surface);padding:6px;border-radius:99px;border:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav.tabs a{border:0;border-radius:99px;margin:0;padding:8px 16px}
+nav.tabs a[aria-current="page"]{background:var(--accent);color:#fff}
+:root[data-theme="dark"] nav.tabs a[aria-current="page"]{color:#14112b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav.tabs a[aria-current="page"]{color:#14112b}}
+.panel{border-radius:14px;box-shadow:0 10px 26px -22px rgba(20,24,40,.6)}
+button{border-radius:10px;transition:transform .12s,box-shadow .12s}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 14px -8px var(--accent)}
+button.primary{background:linear-gradient(135deg,var(--accent),#7a5af0)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 22px}
+.flow .st{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative}
+.flow .st b{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:15px;margin-bottom:6px}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font:700 13px var(--f-mono);flex:none}
+:root[data-theme="dark"] .num{color:#14112b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .num{color:#14112b}}
+.flow .st p{font-size:13px;color:var(--muted)}
+.why{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:14px}
+.why.ok{border-color:var(--ok);background:var(--ok-soft)}.why.bad{border-color:var(--bad);background:var(--bad-soft)}
+.steps{display:flex;flex-direction:column;gap:12px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.step.bad{border-color:var(--bad)}.step.ok{border-color:var(--ok)}
+.step h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.step .plain{font-size:14px}
+.step details{margin-top:6px;font-size:13px;color:var(--muted)}
+.step summary{cursor:pointer;color:var(--accent);font-weight:600}
+.val{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-all;margin-top:6px;max-height:120px;overflow:auto}
+.step .body{grid-column:2;min-width:0}
+textarea.in{width:100%;font:13.5px/1.5 var(--f-mono);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);resize:vertical}
+.sub-h{margin:26px 0 10px}
+</style>
+<style>
+/* ===== v3 additions ===== */
+[hidden]{display:none!important}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h2{scroll-margin-top:76px}
+h2:focus{outline:none}
+.stamp.warn{color:var(--warn)}
+.code.warn{background:var(--warn-soft);color:var(--warn)}
+.why.warn{border-color:var(--warn);background:var(--warn-soft)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.bitgrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;max-width:440px}
+.bitgrid i{display:block;aspect-ratio:1;background:var(--line);border-radius:1.5px}
+.bitgrid i.x{background:var(--bad)}
+.tour summary{cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-family:var(--f-display);font-size:16px;font-weight:700}
+.tour .note{margin:8px 0 12px}
+.codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.codeitem{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}
+.codeitem.got{border-color:var(--ok);background:var(--ok-soft)}
+.codeitem .tick{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 12px var(--f-mono);color:var(--ok)}
+.codeitem.got .tick{border-color:var(--ok)}
+.codeitem .mono{font-size:11.5px}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.score{font-size:15px;flex:1 1 280px;min-width:0}
+table.matrix td button{padding:4px 10px;font-size:13px}
+textarea.report{margin-top:8px}
+.row .note{min-width:0}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="eyebrow">Introduction to Cryptography · Artifact 2 · CASPAM / BZU</div>
+    <h1>Signature Verification Lab</h1>
+    <p class="lede">Sign an official notice, then try to break it. Change one character, flip one bit, use the wrong key or revoke the signer, and watch the verifier catch each attack. The keys and signatures here are real RSA-PSS operations, computed by your browser.</p>
+  </div>
+  <div class="algo" aria-label="Algorithms used">
+    <span class="chip">RSA-PSS</span><span class="chip">SHA-256</span><span class="chip">MGF1 · salt 32</span><span class="chip">DSCV-SIG/1</span>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#lab" data-tab="lab">Sign &amp; tamper</a>
+  <a href="#verify" data-tab="verify">Verify files</a>
+  <a href="#matrix" data-tab="matrix">Attack matrix</a>
+  <a href="#backend" data-tab="backend">Backend engine</a>
+  <a href="#elgamal" data-tab="elgamal">ElGamal calculator</a>
+  <a href="#how" data-tab="how">How it works</a>
+</nav>
+
+<!-- ============================ LAB ============================ -->
+<section id="v-lab" data-view="lab">
+  <div class="flow">
+    <div class="st"><b><span class="num">1</span>Hash</b><p>The document is squeezed into a 256-bit fingerprint (SHA-256). Change one letter and the fingerprint changes completely.</p></div>
+    <div class="st"><b><span class="num">2</span>Package</b><p>The fingerprint, signer, version and time are bundled as "signed attributes" in a fixed, canonical JSON format.</p></div>
+    <div class="st"><b><span class="num">3</span>Sign</b><p>The signer's <i>private</i> key turns the package into a signature σ with RSA-PSS. Only the key owner can do this.</p></div>
+    <div class="st"><b><span class="num">4</span>Verify</b><p>Anyone re-hashes the document and checks σ with the <i>public</i> key, then checks the certificate chain and revocation.</p></div>
+  </div>
+  <div class="panel tour" style="margin:0 0 22px">
+    <details open>
+      <summary>Try to trigger all seven verdicts <span class="pill na" id="tourCount">0 / 7</span></summary>
+      <p class="note">Each one is a different way verification can end. Reach them in the lab below and they light up here.</p>
+      <div class="codes" id="tourCodes"></div>
+    </details>
+  </div>
+  <div class="grid2">
+    <div class="stack">
+      <div class="row" style="justify-content:space-between">
+        <h2>1 · The document</h2>
+        <span class="status" id="keyStatus" role="status" aria-live="polite"><span class="dot" id="keyDot"></span><span id="keyStatusText">Generating classroom keys…</span></span>
+      </div>
+      <div class="paper">
+        <div class="letterhead"><b>DEMO UNIVERSITY · CONTROLLER OF EXAMINATIONS</b><span class="mono" style="color:var(--muted);white-space:nowrap">EX-2026-114</span></div>
+        <label for="docText" class="label" style="position:absolute;left:-9999px">Document text</label>
+        <textarea id="docText" spellcheck="false"></textarea>
+      </div>
+      <div class="row">
+        <button class="attack" id="atkEdit" type="button" aria-pressed="false">Change exam time 09:00 → 08:00</button>
+        <button type="button" id="resetDoc">Restore original text</button>
+      </div>
+      <div class="panel">
+        <div class="label">SHA-256 of the document as it is now</div>
+        <div class="hashline" id="curHash">–</div>
+        <div class="label">SHA-256 recorded in the signature</div>
+        <div class="hashline" id="sigHash" style="color:var(--muted)">Not signed yet</div>
+        <p class="note">Edit any letter above and watch the hash change completely. Differences from the signed hash are highlighted.</p>
+        <div id="avalanche" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <h2>2 · Sign it</h2>
+      <div class="panel">
+        <div class="split">
+          <label class="f" for="signer">Signer
+            <select id="signer">
+              <option value="coe">Controller of Examinations (certified)</option>
+              <option value="reg">Registrar (certified)</option>
+              <option value="imp">Impostor using the name "Controller of Examinations" (no certificate)</option>
+            </select>
+          </label>
+          <label class="f" for="ver">Document version
+            <input type="text" id="ver" value="EX-2026-114">
+          </label>
+        </div>
+        <div class="row"><button class="primary" id="signBtn" type="button" disabled>Sign document</button>
+          <button type="button" id="copyBtn" disabled>Copy .sig.json</button><button type="button" id="saveSigBtn" disabled hidden>Save .sig.json</button><button type="button" id="saveDocBtn" disabled hidden>Save document</button><button type="button" id="toVerifyBtn" disabled>Check in Verify tab</button><span class="note" id="copyNote" role="status"></span></div>
+        <div>
+          <div class="label" style="margin-bottom:6px">Signed attributes (what RSA-PSS actually signs)</div>
+          <pre class="json" id="attrs">Press "Sign document" to create a signature.</pre>
+        </div>
+        <div>
+          <div class="label" style="margin-bottom:6px">Signature σ (base64)</div>
+          <div class="sigbox" id="sigB64">–</div>
+        </div>
+      </div>
+
+      <h2>3 · Attack it</h2>
+      <div class="panel">
+        <div class="row">
+          <button class="attack" id="atkFlip" type="button" aria-pressed="false" disabled>Flip one bit of σ</button>
+          <button class="attack" id="atkVer" type="button" aria-pressed="false" disabled>Relabel version as "FINAL-v9"</button>
+          <button class="attack" id="atkRevoke" type="button" aria-pressed="false" disabled>Revoke signer's certificate</button>
+        </div>
+        <label class="f" for="verifyWith">Verify using
+          <select id="verifyWith">
+            <option value="trust">Trusted directory: certificates + revocation list</option>
+            <option value="own">The signer's own public key only (maths, no identity)</option>
+            <option value="wrong">A different signer's public key (the wrong key)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin:26px 0 12px">4 · Verdict</h2>
+  <div class="panel" id="labVerdict" aria-live="polite"></div>
+  <div id="labWhy" aria-live="polite"></div>
+</section>
+
+<!-- ============================ VERIFY FILES ============================ -->
+<section id="v-verify" data-view="verify" hidden>
+  <div class="grid2">
+    <div class="stack">
+      <h2>Verify a document and its .sig.json</h2>
+      <p class="note">Works with files produced by the Python tool (<code>python -m dsigcert sign</code> or the Flask app) using the Demo University sample keys. Files never leave your browser.</p>
+      <label class="f" for="vStore">Check against
+        <select id="vStore">
+          <option value="sample">Sample PKI from the Python project</option>
+          <option value="lab" disabled>This browser's lab PKI (still generating keys)</option>
+        </select>
+      </label>
+      <div class="split">
+        <div class="drop" id="dropDoc"><label class="label" for="fDoc">Document</label><input type="file" id="fDoc"><span class="note" id="fDocName">No file chosen</span></div>
+        <div class="drop" id="dropSig"><label class="label" for="fSig">Signature (.sig.json)</label><input type="file" id="fSig" accept=".json,application/json"><span class="note" id="fSigName">No file chosen</span></div>
+      </div>
+      <h3 style="margin-top:6px">Or load a sample scenario</h3>
+      <div class="scen" id="scenList"></div>
+      <p class="note">S numbers match the Python project. X scenarios are browser-only extras built from the same sample files.</p>
+    </div>
+    <div class="stack">
+      <h2>Result</h2>
+      <div class="panel" id="fileVerdict" aria-live="polite"></div>
+      <div id="fileWhy" aria-live="polite"></div>
+      <h2 style="margin-top:8px">Trusted directory</h2>
+      <div class="panel">
+        <p class="note" id="treeNote">Pinned root and certificates of the classroom PKI shipped in <code>samples/pki/trust</code>. Status is computed live in this browser.</p>
+        <div class="tree" id="tree"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ELGAMAL ============================ -->
+<section id="v-elgamal" data-view="elgamal" hidden>
+  <div class="grid2">
+    <div class="stack">
+      <h2>ElGamal signature, worked step by step</h2>
+      <p class="note">Toy numbers for learning the algebra (defaults are Stinson, Example 7.1). Real use needs primes of 2048 bits or more.</p>
+      <div class="panel">
+        <div class="ins">
+          <label class="f" for="eP">prime p<input type="number" id="eP" value="467" min="5"></label>
+          <label class="f" for="eA">generator α<input type="number" id="eA" value="2" min="2"></label>
+          <label class="f" for="eSk">private key a<input type="number" id="eSk" value="127" min="1"></label>
+          <label class="f" for="eX">message x<input type="number" id="eX" value="100" min="0"></label>
+          <label class="f" for="eK">nonce k<input type="number" id="eK" value="213" min="2"></label>
+        </div>
+        <div class="row"><button type="button" id="eRandK">Random valid k</button><button type="button" id="eReset">Stinson example</button></div>
+        <div id="eErr" class="err" role="alert"></div>
+      </div>
+      <h2 style="margin-top:6px">Attack: reusing k</h2>
+      <div class="panel">
+        <p class="note">Sign two different messages with the <b>same</b> k. Anyone who sees both signatures can solve for k and then for the private key a.</p>
+        <div class="ins">
+          <label class="f" for="eX1">message x₁<input type="number" id="eX1" value="100"></label>
+          <label class="f" for="eX2">message x₂<input type="number" id="eX2" value="200"></label>
+        </div>
+        <div id="atkOut"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <h2>Working</h2>
+      <div class="panel" style="overflow-x:auto"><table class="work" id="eWork"></table></div>
+      <div class="panel" id="eVerdict"></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-matrix" data-view="matrix" hidden>
+  <div class="panel" style="margin-bottom:18px">
+    <h2>Attack matrix</h2>
+    <p class="note">Every sample scenario is run through the verifier in this browser. A scenario passes when the verifier ends with the code the Python project expects. The "Stopped by" column names the check that rejected it.</p>
+    <div class="row">
+      <div class="score" id="matrixScore" aria-live="polite">Running…</div>
+      <button type="button" id="matrixRun">Run again</button>
+      <button type="button" id="matrixCopy">Copy matrix</button>
+      <span class="note" id="matrixNote" role="status"></span>
+    </div>
+  </div>
+  <div class="panel" style="overflow-x:auto"><table class="work matrix" id="matrixTable"></table></div>
+</section>
+
+<section id="v-backend" data-view="backend" hidden>
+  <div class="panel" style="margin-bottom:18px">
+    <h2>What really happens behind the Sign button</h2>
+    <p class="note">Change the message, signer or version below. Every step re-runs in your browser with real SHA-256 and RSA-PSS, and shows the exact values it used. Tick "tamper" to see what the receiver's side does when the message is altered in transit.</p>
+  </div>
+  <div class="grid2">
+    <div class="stack">
+      <h2>Inputs you can change</h2>
+      <div class="panel">
+        <label class="f" for="bMsg">Message<textarea class="in" id="bMsg" rows="3">Exam on 15 Dec at 09:00</textarea></label>
+        <div class="split">
+          <label class="f" for="bSigner">Signer<select id="bSigner"><option value="coe">Controller of Examinations</option><option value="reg">Registrar</option><option value="imp">Impostor (no certificate)</option></select></label>
+          <label class="f" for="bVer">Version<input type="text" id="bVer" value="v1"></label>
+        </div>
+        <div class="row"><button class="primary" id="bRun" type="button">Run again (new salt, new signature)</button>
+          <button class="attack" id="bTamper" type="button" aria-pressed="false">Tamper after signing</button></div>
+        <p class="note" id="bStatus">Generating keys…</p>
+      </div>
+    </div>
+    <div class="stack"><h2>The pipeline</h2><div class="steps" id="bSteps"></div></div>
+  </div>
+
+  <h2 class="sub-h">Toy RSA by hand: change the numbers</h2>
+  <div class="grid2">
+    <div class="stack">
+      <div class="panel">
+        <p class="note">The same idea as RSA-PSS, with tiny numbers so you can follow the arithmetic. Real keys use primes of about 1024 bits each.</p>
+        <div class="ins">
+          <label class="f" for="rP">prime p<input type="number" id="rP" value="61"></label>
+          <label class="f" for="rQ">prime q<input type="number" id="rQ" value="53"></label>
+          <label class="f" for="rE">public e<input type="number" id="rE" value="17"></label>
+          <label class="f" for="rM">hash value m<input type="number" id="rM" value="65"></label>
+          <label class="f" for="rM2">received m′<input type="number" id="rM2" value="65"></label>
+        </div>
+        <div class="row"><button type="button" id="rReset">Reset</button><button type="button" id="rTam">Change received m′ by 1</button></div>
+        <div class="err" id="rErr" role="alert"></div>
+      </div>
+    </div>
+    <div class="stack"><div class="panel" style="overflow-x:auto"><table class="work" id="rWork"></table></div><div id="rVerdict"></div></div>
+  </div>
+</section>
+
+<!-- ============================ HOW ============================ -->
+<section id="v-how" data-view="how" hidden>
+  <div class="grid2">
+    <div class="stack">
+      <h2>What happens when you press Sign</h2>
+      <div class="panel">
+        <table class="work">
+          <tr><th>Step</th><th>Operation</th></tr>
+          <tr><td class="r">h</td><td>SHA-256 of the exact document bytes (256 bits)</td></tr>
+          <tr><td class="r">A</td><td>Signed attributes: format, algorithm, filename, size, <b>h</b>, version, signer key id, certificate serial, time</td></tr>
+          <tr><td class="r">bytes</td><td>Canonical JSON of A: sorted keys, no spaces, UTF-8, so signer and verifier hash identical bytes</td></tr>
+          <tr><td class="r">σ</td><td>RSA-PSS-Sign(sk, bytes), with SHA-256, MGF1-SHA256 and a random 32-byte salt</td></tr>
+          <tr><td class="r">.sig.json</td><td>{ signed_attributes: A, signature_b64: σ, certificate }, stored next to the document</td></tr>
+        </table>
+      </div>
+      <h2>What the verifier checks, in order</h2>
+      <div class="panel">
+        <table class="work">
+          <tr><th>Check</th><th>Fails with</th></tr>
+          <tr><td>Container is valid JSON with the expected fields</td><td class="r">MALFORMED_SIGNATURE</td></tr>
+          <tr><td>A certificate exists for the signer's key id</td><td class="r">UNKNOWN_SIGNER</td></tr>
+          <tr><td>RSA-PSS verifies over the signed attributes</td><td class="r">SIGNATURE_INVALID / WRONG_KEY</td></tr>
+          <tr><td>SHA-256 of the received file equals h</td><td class="r">DOCUMENT_MODIFIED</td></tr>
+          <tr><td>Certificate chain reaches the pinned root</td><td class="r">CHAIN_UNTRUSTED / CERT_SIGNATURE_INVALID</td></tr>
+          <tr><td>Certificate in date, allowed to sign documents</td><td class="r">CERT_EXPIRED / CERT_WRONG_USAGE</td></tr>
+          <tr><td>Serial not on a valid revocation list</td><td class="r">CERT_REVOKED / REVOCATION_UNKNOWN</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="stack">
+      <h2>Maths is not identity</h2>
+      <div class="panel">
+        <p>A signature proves one thing: whoever made it held the private key matching the public key used to check it. An impostor can generate a key and call it "Controller of Examinations". Try it in the lab: choose the impostor, then verify with "the signer's own public key". The maths passes. Only the certificate chain, issued by the Examinations Office CA and anchored in the pinned Demo University root, tells you whose key it is.</p>
+        <p>Even a VALID result does not show who physically used the key, their intent, or their legal authority. Those depend on enrolment and office procedures.</p>
+      </div>
+      <h2>RSA-PSS and ElGamal</h2>
+      <div class="panel" style="overflow-x:auto">
+        <table class="work">
+          <tr><th></th><th>RSA-PSS</th><th>ElGamal</th></tr>
+          <tr><td>Hard problem</td><td>RSA / factoring n</td><td>Discrete log in Z*<sub>p</sub></td></tr>
+          <tr><td>Signature</td><td>one value, 256–384 bytes</td><td>pair (γ, δ), about 2·|p| bits</td></tr>
+          <tr><td>Randomness</td><td>salt; reuse is harmless</td><td>secret k; reuse leaks the key</td></tr>
+          <tr><td>Verify cost</td><td>small e, very fast</td><td>three exponentiations</td></tr>
+        </table>
+      </div>
+      <h2>Classroom trust model</h2>
+      <div class="panel"><p class="note">The certificates are simplified JSON records modelled on X.509 (RFC 5280), signed with RSA-PSS by the issuing CA. There is no trusted timestamp, so expiry and revocation are judged at verification time. This is an educational prototype, not a production PKI.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>Educational prototype for Artifact 2, Digital Signature and Certificate Verification System. All names and documents are synthetic (Demo University).</span>
+  <span>Lab keys are generated fresh in your browser each time the page loads (RSA 2048) and are never stored or sent anywhere. The Verify tab uses the public certificates of the Python project's sample PKI.</span>
+</footer>
+</div>
+
+<script>
+const DATA = {"store":{"anchors":[{"cert_type":"classroom-certificate","version":1,"serial":"b7943167ba8c4e5a","subject":{"common_name":"Demo University Classroom Root CA","organization":"Demo University","role":"Root Certification Authority"},"subject_key_id":"cad5a9f52d85fffa","subject_fingerprint_sha256":"cad5a9f52d85fffafb874a7fe017a1b8fc87861614be781534531af4ae5511ba","subject_public_key_pem":"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAlqE0BYFuSS/fUrMgiN//\nc2CBGqp5O9TVigRxtzPqz5yFLBDTb0wOYkpvqysgZTH+NLc6OxC7T9RCzyEoOiBZ\nQd8JJYNOmb0i63risf18+THO+v6ChPinAwL2/HCKxODi3S/BlPI+ITy0tytHnedo\nyRxU3hzc5pGu74IHjvtSkptYj9qWf3rGKCGT3tGmG5ZFO1WDiQkXnSDsq1vdRF9H\nk1Dr2agi7T706qNpuYA8UBl9zPvBjFCl69KhWCEoz6p9HzJMQpC/UJeie/FRUdsF\n6pscV8kBoCoee2mtXhHPTeaueVEdS74Bom/9MzL7bT5UcI8g+avIZYuPGdHaso8g\nk2ZdArIBBhBYACHHdgciDa1eu93PTH1D6kKwOoHzsZxFTUgppe+vBi423f3oNV1P\nsGquX/dNDc4QA5+Dag9pfC7qozFUD65WkbhWY6fsN7A5Mgt+pqpt39mZxxhVZlQL\n89asMJ0V/fiBGVg4PhPYkgPrm5cfy95DCQTdogufctgpAgMBAAE=\n-----END PUBLIC KEY-----\n","issuer":{"common_name":"Demo University Classroom Root CA","organization":"Demo University","role":"Root Certification Authority"},"issuer_key_id":"cad5a9f52d85fffa","not_before":"2026-11-27T12:28:10Z","not_after":"2036-11-24T12:28:10Z","is_ca":true,"key_usage":["cert-signing","crl-signing"],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - not a real certificate","signature_b64":"VmLBavfw2ShXYYzuF0KEaynw1FtnNQyglygZebUWxw3Roo1YFSSC6MWcrdpNVZg0qCd9s6y/hR3OmkBdWLrnFzrSQQy+xwQA5Y0Hn8nNqX+LhICjsuzFq5i1e9230aDrYPZm3Q3zMfNNkoJdvVm+F/OU0rOdb7PCO1rIb1maMPZXhOzuC3UVCprAbdY4n6d4WhOoLOurB7p0yHfUS/7U8WSgkKNYemMNgFrsh3VBPSRu/lyivAEVKwx9D9sN/MyglzKCgIKgaZpuphhiHLDNdQJEf+RZ++v8M+uSGU2lpevlVkLqQTZOTw2jPbz5q1V40OGOBBf9OpIl7tBtv+KElhJxjj5bt1oLd0u/NjhUceQNQz4AGkDAtRU3gwCSAa/qjsNaOgdZJYYSg+QlsR7SRMB7mKm7L876hh3WFkzY3N8oK2hdRPwJsEjYsh0DqvhIt4u54NUM57ADePrQoDotmha0aceCj2Lr4IyoIcGtwMX8B5mLxXLaOaDKcYyvVWt+"}],"certs":[{"cert_type":"classroom-certificate","version":1,"serial":"5c9f1fd969c69bab","subject":{"common_name":"Controller of Examinations","role":"Controller of Examinations","organization":"Demo University"},"subject_key_id":"a9cf953135dc92ec","subject_fingerprint_sha256":"a9cf953135dc92ec2d0bc6c33c1128325415bd61fa7330077425e496ab1fe2cc","subject_public_key_pem":"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv/s4ooUnYGm+suOQBouq\nNK3QusmRR19IHr+oMITchtMCV3BzaWKjR9VHmRlQqs3MqZdQN94q6OCdmAAvs7Yo\nTV0Smsu/PGxlR3L35DtE0M20cGx9uuaunpXiQscQj6QBvjLwdW/wd0ipWwluCw7S\nYTMmIcN7R3ZoDdOaLChRVPFi/Rj3tZo/pBcoV7HZO5VSnjgl47lN5Je97ujRYDC9\nleayZDrqvl9GybLrioHdVlQsylW8ObQD+bdJo7f7LMwHAaa0Pltf9sp+zSdo4mZ9\nZw+SEKTN8b/x/rxlRpxD2DHHoXyPqPUy1GE2lhliZi3D5SdQE6ANhhVARlLNhEXR\nCDIF1z984zlADzob2qTyvOuD/ZVE4nZ7Sv27dIuPz5s4tslWsEEywwNLotGRXMZ0\nHvtXYTMEgF7dcZdur5+VJN9I7oX+aoqjPNvapjEiHHuZxgZUbaBjxTdoV4z2uS//\nmdf6EZu6URmtlrz1GSe4++ikDdhZXY2uLvnmLlzV9E1DAgMBAAE=\n-----END PUBLIC KEY-----\n","issuer":{"common_name":"Examinations Office CA","organization":"Demo University","role":"Issuing Certification Authority"},"issuer_key_id":"e8520355b701a28b","not_before":"2026-11-27T12:28:12Z","not_after":"2027-11-27T12:28:12Z","is_ca":false,"key_usage":["document-signing"],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - not a real certificate","signature_b64":"WaF8/OqZAhZxuBoBn0rJjuKHNcPQ/ERD4SV8Ts3D/UUrAD2BqNHJtQOd4EK1MvdBKLQ0wzeeUaiUirsjeJd+n9S7ifsmjZIq2wgN7xvtpvQLUS++YzC0GNCwiPXF0WolToIWioOCHpZc1DQ83GfijAJHY0OfxeM1o8FQqobI4Y8T6RqdUxPsIUDx6ciKpDeV004N3b5yA/qrQxMfQMUNCaWOM96jVsv5Og9ujH26E/a+s1V/3VnMdpIpC4kJs8i0660HUfi/K1a0q3hm7sjPBbM+mpZb5WLk4hWQcjTJDRLJtvH5PIKijbT/36p25AS7841DyWr8IuvZu+L8wGKW0JHUkESP9MqidevydXKzQMBzr7xNlGNcr0VIZ2qR1Ccs4/xl9J1nS9I8cSoqu3mjVskWjKNetMdue81RRzaHLpbrouXLYCfPTWc+gNhQTRzrKEv7e0lGQWZXT7KbiX7jC0T1BKNpUk5m5F1yHciTmt8FZZlS4tx2Xk7U1dO/vkAp"},{"cert_type":"classroom-certificate","version":1,"serial":"bf637246d8ab4a78","subject":{"common_name":"Former Deputy Registrar","role":"Deputy Registrar (left office)","organization":"Demo University"},"subject_key_id":"7ef8fff3f68dd68b","subject_fingerprint_sha256":"7ef8fff3f68dd68bf715e565aaedcd83b2b6595494c878dedd55c7950965ab70","subject_public_key_pem":"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAl5UcK6wPh9LnnBYLpzw9\nRw+JIBB5IAMtcbmqPfD2lAAi98onmswr5oOyPSdqvjYCGuAX+vPTfu/3A76D6xa/\niA3HcW6YaH3EbQzaV38pdJC948hNVljl38As+bqjYWPmr6qQ+NbPXRCGjzEoh4m1\nYynbSI2QJmJWSXTvBpJvii5fMAFEniOtuU7e+UQ78BrXDehYyGrgWoKcpwDPNY+g\netDM+m8EjLMgu79UwMou0cciVWWoCyWfrNAMKx/IdE9Xq1wjePrRaTuhcR/79wnr\nTQTPafjZ3QzLs7rEJ8mHnX/MRE9d1Yr6jl/zafYaHVL3MSHeV/4yNy2z/QBzN6zf\n9SH4vziJWH1sPaHa2UgYO9R6/3gp5a8PcjFJ559La3VV4ELuSVUpcw0qfSSPLUDW\nxPgQPcuttQVUaJNLkWtF87B3rbQ8STTeoMxKTYyZsyOUN45DPqXVZsrkdbZK03xl\nsXuB77W5rxlEiuf4i+U+mt1D27A34S5dFU8DL/cJPGT9AgMBAAE=\n-----END PUBLIC KEY-----\n","issuer":{"common_name":"Examinations Office CA","organization":"Demo University","role":"Issuing Certification Authority"},"issuer_key_id":"e8520355b701a28b","not_before":"2026-11-27T12:28:12Z","not_after":"2027-11-27T12:28:12Z","is_ca":false,"key_usage":["document-signing"],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - not a real certificate","signature_b64":"IZrniS32JjXUGYC3/dIu4kjxQfDUglKNBmjHZTFRx9B0Cn8d5pSaTQBfqLBui5DYKGVikXexIhcFVZ0nnKKBEdnSDYZJxtta89xICs8hHzPB5Axgs27XMJspC1To/IycyMwqWEU8qvvA264xCTJB7UrXGBLnb2JjugDouQtWPeVuN0afbjBfbUsid8wuClap5FLrKwktlzPK/qY4C+X8B/CYZVhGIudyWbL5qTldzybCDr5xvUeAvTRxLt3WUsrwrFuJvgw9+8+fd5bg1eMPveZh5OrhD6P4cBdFjddmOkk/f2M1vnBKSMo4/oxP+Nrypl8IGJ9BgPjzy21RxQVLIM54o3BRWQi5AFYf9rzAqcprjP/gWT4OwgKpeGvK5Y+DeGVFcFl5sbCbgHSLJs8bh3bPimIoRB3BjAPfeHxwsHTcQqAK9AkyctK4O/4qV/fCTpovTqmaB7NsHuGA+kvj8spZIrpqNdRDz+KDzEEFXVuT8tD7lU//kP7a7gaokTgo"},{"cert_type":"classroom-certificate","version":1,"serial":"caf52852ea5185ee","subject":{"common_name":"Examinations Office CA","organization":"Demo University","role":"Issuing Certification Authority"},"subject_key_id":"e8520355b701a28b","subject_fingerprint_sha256":"e8520355b701a28bbc9087bbba873aae22b04ca41006655d432285a06d83534d","subject_public_key_pem":"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAlaPv3t+6GZq5NUzpA6Z2\n3CQG9SnQQxXkN8B9N2XI3Gm7fC6PWJnZ8nNVjMuPoNla5cqkIbmjDnR5wCSj7oNR\nJ8XI7pFKi2mgoSjrzzETz/Q0CESrqLF2jNz8XZ3S3pd8Q00mJHNpk6SoOn42Myoa\nRUs7kUrWM5dsa2CxqQ6peR2203puj4jaIuBhDzLAWus1u7wo8HuGbCV/Em2gQTuY\n7UAqvY4PRgTFdu/A/NdMkTm0NrsxFIVIvEyE+msxLbqWDDxxsYBB5JcjnKd1eiBy\nufnuHJMKnhslxRG5miRdrjN8xOatPBocEaYNh21pa1fwWOWaxt8GFHqbQVv1rRxk\nJpbgWgkThYNpcf46f3dTJ2r2Ut59CVMzRJpJe/0Gscu2pwSHjTNNwCmoFKfx3M8M\nclMB9qsvNfCcLK4/jX50i414Ijeih3CaojtMpOdcVRaENUOfUrPRXBDdYEyxjfCu\nlLBlmgOLSf7/kFNVeWtQlirUzV4rtfMJgwwM0fDmNoOrAgMBAAE=\n-----END PUBLIC KEY-----\n","issuer":{"common_name":"Demo University Classroom Root CA","organization":"Demo University","role":"Root Certification Authority"},"issuer_key_id":"cad5a9f52d85fffa","not_before":"2026-11-27T12:28:10Z","not_after":"2031-11-26T12:28:10Z","is_ca":true,"key_usage":["cert-signing","crl-signing"],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - not a real certificate","signature_b64":"JuexkUT0tuOALqgXjq7Yihr+JQc7EPBxqplmS756PmKfgAxK+q/dpINyl//n4bBvw1NwL0d2WKpy2NpgfVUW/acVfjyH0Ze6OoEPx7EBuMrh9n2NiwMQ2YXUOKHMHn2AhxFvDUxYLpYPi6zoK6V7GYJLlTsWFZ9NfwMOD0aU0CL1vIQo+XJIs8NLaTirzKjO16A/Z0e323bMnFsvsMWgcDddDEhc0XSV4hYW8Bb6BZEEAnVlZ94CsnMDEUsd0ajNkqa3PW3v5JKVXX+7Td4rsHh7fe6qk0i9WShFeRtSj7dcFh+nNbYHtYc3Lc3t1EiAKQuxqU2ZAwNWZQN/rk6ZFYEPuWfRSe/WitKrN1udIQY2wWWwm4kDc/KPGEnT1NYii4v1fu7HiMvFgkrn8tFS5JtVTAl42ZFUSTdPGy3yzXelL6Ow5UmcYXyTwJ8UgqMZmaR8HBkm0Q8a2oyUPANJyhaBAm0JkRACuMRIazT+Qdc+ng4Hy64qkp3B5HAROT5p"},{"cert_type":"classroom-certificate","version":1,"serial":"055abd3455235230","subject":{"common_name":"Registrar","role":"Registrar","organization":"Demo University"},"subject_key_id":"30079f7327024766","subject_fingerprint_sha256":"30079f7327024766d159cfb0b3f39a6b0ba24423bab8e5aaf9c1d409b8f06cf8","subject_public_key_pem":"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5WoMJzufEcu0Q9gtZKRv\nEaBmMuyDW3n5h7YjvkVs8jv4zHwMhNB+v2pQfsd8YzgnInG57zzK8FwQtYVUXlU+\nwcrZGm8mj901bX4bxNfIIBDKHapj3OQjgm82duIzHNhclC2O00R6XfSyny8SNw59\nj221l6bZXa5dRqnnuqgXvGj02rV2E2kDtSq80FtNHgcx8HBmiMGNZIMcbEGZkS5P\nAV8uvhEqYFnH9q18ThK2g24n+2DnR28PEnijI7tVSu6SLfFdfpR/r7iweJCZKbCz\nEOx8483pTa5b6WP/pfJ0ibG4pdQYpnmo5f9k/pn1PpxIsqTfwUcCV2beUAujKkps\nXShJwsRr8KrdxQCmj68+6VG2zwpstN7luYtDZRcCPmRljn8WlwJQm4Eu4D6qy9Sp\nZ6nndERENnYljMA+ns5WH9urzsHCSLFPoHpYfzT9SIHup6/c8cFm4ag+AuB+pI75\nYn6qrPlx1DC8U5T/Ct7SCxVpGjmWXWqSpUOF3zgbzHzHAgMBAAE=\n-----END PUBLIC KEY-----\n","issuer":{"common_name":"Examinations Office CA","organization":"Demo University","role":"Issuing Certification Authority"},"issuer_key_id":"e8520355b701a28b","not_before":"2026-11-27T12:28:12Z","not_after":"2027-11-27T12:28:12Z","is_ca":false,"key_usage":["document-signing"],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - not a real certificate","signature_b64":"B89ELj20E859If74EfFlgWdJyPuKsYAGuT2mmjb4D98sHjIJy/CrdQZzJrpHlnoppKRB3kAr6UMQntKCE5pPSMu+gVD6tfo3BTuRg0Ag7MIyICiNpn1Q6UYnYaZV/8Zhc66MHlfuS8eci1Ky+c1hZ1q/PWwpri7TRJ3YQAE+jRdVBYLevO7M0Xx+s88Jhb5AeEcgfFlj8x7K5UCcoiRJLcMtkv3puZ0lk/JcNCklsQa5MsGPDEDiFpSxtTdCCHAwdQ4YPApcVpepk2AmlxaXNEfgT8xV0EtzAy5UxEzelpGXZRI1dE/oUINUkL8GeMFTn8f4NVCOAY0WXPW7B1mWhPFVBB8i8KwHthP2GcoC6R8gmJ79goHlGuVTneOQpKcMafhlY/KWnOXgvxIE6Vvp9QrbI6xkLgPpBPBz5CMdixTUZ71G2kH8u/eydnJmsE+KLAJYUQvXqTspFasPwVMu5YS/lR0B5TF7c2K2W60R/LjTN5XszuKutq8WUniEEGLq"},{"cert_type":"classroom-certificate","version":1,"serial":"523ec6724017c314","subject":{"common_name":"Temporary Exam Clerk","role":"Exam Clerk (contract ended)","organization":"Demo University"},"subject_key_id":"a019a6903dc141d3","subject_fingerprint_sha256":"a019a6903dc141d3c603252d18c5ba92545f1b4d74d26f65ad174bd3a51d6dc0","subject_public_key_pem":"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvri7VOuOq7jYhIon5kRX\nKtcchAMg8ev4ICOVdaAVk2e2x3iklzBDh0+hE9OiV4QuO0avMGrdfWuUg9Dh57Wg\nR46IXmk4AllVdPCLbpJQ1nspstBkAx14DSh4rz/h9J9Z9dSc6xIHX9y4vRLGfzjO\n+sbOjc6eG7vhdHGSS1HPzzgqcL2YNiEfBlnwFrGTR/MDx5zDpas4YheZgzLMPjAQ\nrb8dFBcxM3jB7OP7hwyMxIzcnBGv7x7WpEl0hEPm34m5wAbBIyAsUt2A7/97XxdZ\nEmg7wJAbm1+qiZRO+c89Mhp1XKL46XUeLdhIDCIQh1CN1amSqnNstytrzv6PzJm4\n80q+m22F1nWomB7W3Uorl/+H4DcDTbwgYNtrw3ToPzjgoIReHi+oRRzETqpMaXRg\nAss3mMuLPoSKG58aYQkAj5hNfkG3YHhzD0VNR4pEqDFY+Rn8ELZkbo7G2HHCYcmH\n/x4EVlbdEuMwvT4btQA/eNniqeHnrjASV8l5idWfb9T3AgMBAAE=\n-----END PUBLIC KEY-----\n","issuer":{"common_name":"Examinations Office CA","organization":"Demo University","role":"Issuing Certification Authority"},"issuer_key_id":"e8520355b701a28b","not_before":"2025-10-23T12:28:12Z","not_after":"2025-11-22T12:28:12Z","is_ca":false,"key_usage":["document-signing"],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - not a real certificate","signature_b64":"YgT1cKtLJQp8b/hmNd+LdUCmUdjQV4dPG1TTy3ud4ozNkAt3YhHw6VePHgHkfBF5JbGiviGB00tjs9ZB8LuNsuVq/09qFAMp96XaPNfrc24Qxrhud1WZdEVBkJQuTlf6a3UZ0a3F/Wj9jIxmxVb21olx1zIrOQh6uRtrjSJPpF9XSsR3fEuFapN7suIg4xeR6LXsC5XvRtehhARb6zG8D2gP660eSFwUFFhyy+qmJ/oKC4zB77dzTDBhsJx0Um4oVROzfMWz46WRHIq1yesMMDEsj2nDXmhodI9n0EvqEy9loTA3akxZz/nFxwhQtQc0LLzUkNX7bMR1DsGo5dr1/3398UXIVC608LM8M7glGJJWutFNeWgPbIZSC2TPYk8ASxsTI0Ccfl4lIZ8xIiCAvRPeOwHd0HoWhJ29xeog6Rjky+RoQQyUmOsaKSXtKqmZ6iPdxVmwswgBCbaIFrKU4C/PwQ/QcMXa5Q3BLV5LrwkbirzOGOY58UxvwG4HLUJI"}],"crls":[{"crl_type":"classroom-crl","issuer":{"common_name":"Examinations Office CA","organization":"Demo University","role":"Issuing Certification Authority"},"issuer_key_id":"e8520355b701a28b","this_update":"2026-11-27T12:28:12Z","next_update":"2027-11-27T12:28:12Z","revoked":[{"serial":"bf637246d8ab4a78","reason":"affiliationChanged","revoked_at":"2026-11-27T12:28:12Z"}],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - simulated revocation list","signature_b64":"cinRJLcvG3D2PLqHjDi2O4Az8z8/oc2fvM0aBB+pVQ+v2h8afT1sEKck8mZpKJU426R51Z255msZoWAoCXI3D4N7UgpLf8UdfGkrEfRopvVTGMH0x/qfF5qIvCkh148HDSCKqzkF07lBbzw4JO1kwfLeN9vjxx32GThcBnaXwSzcoAPwDezq95i3Y4PaZPYcLcHF35EtbyGv4D2Dmh278es7WppSTB+dHv6EcTuMoWYVzHrsSevPXP/UZXexKP//gavhTZBraHK3/mEy7SVqyMulIRpF2kCTWOxbUWee6Vp3k/A/5anlzH1WZOCABfLrK3FpQUNyg9Aq8h8GZp0SU09y87iLCNQgcYy2IAMMOip5F3EMwp4PWBzynrp9lgsn/ZxQEytKlhjuVM8n3wVYhL7SBqMF3cqNPTscENVPVQBg2UFtnMqzxHTr+TQkGScRZTsmaM5pGla1OKi/PNbR0SaDCmWG63IfYsjVoMNqL5jOdHr5Fvr6v02hzKJp7R+d"},{"crl_type":"classroom-crl","issuer":{"common_name":"Demo University Classroom Root CA","organization":"Demo University","role":"Root Certification Authority"},"issuer_key_id":"cad5a9f52d85fffa","this_update":"2026-11-27T12:28:10Z","next_update":"2027-11-27T12:28:10Z","revoked":[],"signature_algorithm":"RSA-PSS-SHA256","notice":"CLASSROOM TRUST MODEL - simulated revocation list","signature_b64":"kmMYzO0z766K0VT6oXUv0L0XkgLHTKnyNVu5v2gYOddK7fuOR7nbaMUpPq5ygAVkZeNG+ZWb0Z4aBMss9MlR20z7620jS4AH4ug5FKJEAKVu//Yq5WbYCWZy3EwMEMv1iDK2TC79F7vqY6F3+Y4iV0yI+wXoD+Lblkp3CQpsr3SwmzXrBXmfETZ1jeGyE0eat6zenmdDWtAXR5P+67tH94vKapFfnNu0ybv65NkJsveixJnNrRfCcookkbxTIoHdoxkBX1Z6c3vhUC4NTOCWbE57pnXqoNFAQOr9U4dBmoKKaWXBue3IQ/VR+YsWRhx2TmL8KY1vk37g8t1aQcM6vmft2Tq7kdiwI+LSclx80ibpZQoDa43DSsy/CoUOImszesAPhsMvjhFHjluxcXYGkOVObcUVCCbcpn8JhdUh2gkgViYxAcQh/P33T9DlyhihZILx/tOk+XcU/bDRWg/cEsHPmd+CVvr8CK3FXeCkxGz4DT9ZrmW8c7uZs5Ff/IvL"}]},"docs":{"notice":["exam_notice.txt","REVNTyBVTklWRVJTSVRZIC0gT0ZGSUNFIE9GIFRIRSBDT05UUk9MTEVSIE9GIEVYQU1JTkFUSU9OUwpTQU1QTEUgRE9DVU1FTlQgRk9SIENMQVNTUk9PTSBURVNUSU5HIC0gTk9UIEEgUkVBTCBOT1RJQ0UKCk5vdGljZSBOby4gRVgtMjAyNi0xMTQKClRoZSBmaW5hbCBleGFtaW5hdGlvbiBvZiBNQVRILTQ3MTIgKEludHJvZHVjdGlvbiB0byBDcnlwdG9ncmFwaHkpCndpbGwgYmUgaGVsZCBvbiAxNSBEZWNlbWJlciAyMDI2IGF0IDA5OjAwIGluIEV4YW1pbmF0aW9uIEhhbGwgQi4KU3R1ZGVudHMgbXVzdCBicmluZyB0aGVpciB1bml2ZXJzaXR5IElEIGNhcmQuCgpDb250cm9sbGVyIG9mIEV4YW1pbmF0aW9ucwo="],"notice_mod":["exam_notice.MODIFIED.txt","REVNTyBVTklWRVJTSVRZIC0gT0ZGSUNFIE9GIFRIRSBDT05UUk9MTEVSIE9GIEVYQU1JTkFUSU9OUwpTQU1QTEUgRE9DVU1FTlQgRk9SIENMQVNTUk9PTSBURVNUSU5HIC0gTk9UIEEgUkVBTCBOT1RJQ0UKCk5vdGljZSBOby4gRVgtMjAyNi0xMTQKClRoZSBmaW5hbCBleGFtaW5hdGlvbiBvZiBNQVRILTQ3MTIgKEludHJvZHVjdGlvbiB0byBDcnlwdG9ncmFwaHkpCndpbGwgYmUgaGVsZCBvbiAxNSBEZWNlbWJlciAyMDI2IGF0IDA4OjAwIGluIEV4YW1pbmF0aW9uIEhhbGwgQi4KU3R1ZGVudHMgbXVzdCBicmluZyB0aGVpciB1bml2ZXJzaXR5IElEIGNhcmQuCgpDb250cm9sbGVyIG9mIEV4YW1pbmF0aW9ucwo="],"transcript":["transcript_DU-2023-0457.csv","IyBTQU1QTEUgVFJBTlNDUklQVCAtIFNZTlRIRVRJQyBEQVRBIC0gTk9UIEEgUkVBTCBSRUNPUkQKc3R1ZGVudF9pZCxuYW1lLGNvdXJzZSxjcmVkaXRfaG91cnMsZ3JhZGUKRFUtMjAyMy0wNDU3LEF5ZXNoYSBFeGFtcGxlLE1BVEgtNDcxMSBSZWFsIEFuYWx5c2lzIElJLDMsQS0KRFUtMjAyMy0wNDU3LEF5ZXNoYSBFeGFtcGxlLE1BVEgtNDcxMiBJbnRyb2R1Y3Rpb24gdG8gQ3J5cHRvZ3JhcGh5LDMsQQpEVS0yMDIzLTA0NTcsQXllc2hhIEV4YW1wbGUsTUFUSC00NzEzIE51bWVyaWNhbCBBbmFseXNpcywzLEIrCkRVLTIwMjMtMDQ1NyxBeWVzaGEgRXhhbXBsZSxDUy00NzAxIE1hY2hpbmUgTGVhcm5pbmcsMyxBCg=="],"transcript_mod":["transcript_DU-2023-0457.MODIFIED.csv","IyBTQU1QTEUgVFJBTlNDUklQVCAtIFNZTlRIRVRJQyBEQVRBIC0gTk9UIEEgUkVBTCBSRUNPUkQKc3R1ZGVudF9pZCxuYW1lLGNvdXJzZSxjcmVkaXRfaG91cnMsZ3JhZGUKRFUtMjAyMy0wNDU3LEF5ZXNoYSBFeGFtcGxlLE1BVEgtNDcxMSBSZWFsIEFuYWx5c2lzIElJLDMsQS0KRFUtMjAyMy0wNDU3LEF5ZXNoYSBFeGFtcGxlLE1BVEgtNDcxMiBJbnRyb2R1Y3Rpb24gdG8gQ3J5cHRvZ3JhcGh5LDMsQQpEVS0yMDIzLTA0NTcsQXllc2hhIEV4YW1wbGUsTUFUSC00NzEzIE51bWVyaWNhbCBBbmFseXNpcywzLEEKRFUtMjAyMy0wNDU3LEF5ZXNoYSBFeGFtcGxlLENTLTQ3MDEgTWFjaGluZSBMZWFybmluZywzLEEK"],"degree":["degree_certificate_DU-2023-0457.pdf","JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUiAvRjMgNCAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YxIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKMyAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYS1Cb2xkIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMiAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EtT2JsaXF1ZSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjMgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iago1IDAgb2JqCjw8Ci9Db250ZW50cyA5IDAgUiAvTWVkaWFCb3ggWyAwIDAgODQxLjg4OTggNTk1LjI3NTYgXSAvUGFyZW50IDggMCBSIC9SZXNvdXJjZXMgPDwKL0ZvbnQgMSAwIFIgL1Byb2NTZXQgWyAvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJIF0KPj4gL1JvdGF0ZSAwIC9UcmFucyA8PAoKPj4gCiAgL1R5cGUgL1BhZ2UKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL1BhZ2VNb2RlIC9Vc2VOb25lIC9QYWdlcyA4IDAgUiAvVHlwZSAvQ2F0YWxvZwo+PgplbmRvYmoKNyAwIG9iago8PAovQXV0aG9yIChhbm9ueW1vdXMpIC9DcmVhdGlvbkRhdGUgKEQ6MjAwMDAxMDEwMDAwMDArMDAnMDAnKSAvQ3JlYXRvciAoYW5vbnltb3VzKSAvS2V5d29yZHMgKCkgL01vZERhdGUgKEQ6MjAwMDAxMDEwMDAwMDArMDAnMDAnKSAvUHJvZHVjZXIgKFJlcG9ydExhYiBQREYgTGlicmFyeSAtIFwob3BlbnNvdXJjZVwpKSAKICAvU3ViamVjdCAodW5zcGVjaWZpZWQpIC9UaXRsZSAodW50aXRsZWQpIC9UcmFwcGVkIC9GYWxzZQo+PgplbmRvYmoKOCAwIG9iago8PAovQ291bnQgMSAvS2lkcyBbIDUgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iago5IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDY0Mgo+PgpzdHJlYW0KR2F0JV4/Iy8xSydTYylKLylKSGsvPzFvM0gwSFNMKFddKydlWmhHWjwoRHMrJyJiSWE3Zk5AailFUUAvQW1jJCozcC9OTEhjLzA4Xz5Mby0hRTRqUCJVIWVIJ2oqXiZhOyZfVScpNFYpK0RDZW4jcFckKS00ISUyR1Q5MzoxbEBES2pvIzNfNXQnPkFXUCFDZWkhQ1dKUiYxLlBDUm1ScjRPO1ZgNERnREFvM0pWY2NaYkk4K2hxOFRyQEVNbCxwTEhqUT4mWWUoOFY7UjYtR1U3QVAtVWg3TkduVWxcbXEiP15SS0suVmxaKTRpKy9JZ0pQYEBJSEdOZ24nN1s9cEFuJkQ1c3VFXyY0Oy8+bVtVN01XTFFGXkBCTC0zZWksdUAwOVFyczZcSjtMIlxCJUUjKiEyMi88Izl1OzBwNGNZI1olUlQoQ3JHTEFYUU1JVSkhTWJCWCJDaUtUNiwlRHFuSGVIWz8qOEtAQk9kZkg3RigxbDZ1aVVlMW9mJyliMFpnJSpSMnBTLjQ0OSdCalhqQyxLLUg2W2ooYUhNVSpsVU9DQDEiKCleV2BaLENPTCQyNS1DVjpcZ11MMUs9LGEtNHQxLDpxbk1rSixaMldcbjZwXk5MVzlnVGAhbEFHI2M1PD4uKCREXEFhakRSYjJeZW4hUUk1bmdmZFlvUEQkcSI1dGpHOkdpLTtHXT5KSE0ndWIoJj5zbWIuPl0oVDpfLkczW0BAKFVXYmpxPDAvc2BoO2pvakFqZVtmYXQyIiZlMT1CaFwwTzJmYXNPNFZRNEU3XyJwYTUuZXA7YidyMkJUdFQmcUNBI2NdY1QkR0RzRiI7NVFbXUYyR3M6U34+ZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgMTAKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDYxIDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDIxOSAwMDAwMCBuIAowMDAwMDAwMzMxIDAwMDAwIG4gCjAwMDAwMDA0NDYgMDAwMDAgbiAKMDAwMDAwMDY0OSAwMDAwMCBuIAowMDAwMDAwNzE3IDAwMDAwIG4gCjAwMDAwMDA5NzggMDAwMDAgbiAKMDAwMDAwMTAzNyAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9JRCAKWzwxYzE3ODE5OGZiZGZhNTFiMjU5OTVkODlkNDEwMjA0Mz48MWMxNzgxOThmYmRmYTUxYjI1OTk1ZDg5ZDQxMDIwNDM+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRvY3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJjZSkKCi9JbmZvIDcgMCBSCi9Sb290IDYgMCBSCi9TaXplIDEwCj4+CnN0YXJ0eHJlZgoxNzY5CiUlRU9GCg=="],"degree_flip":["degree_certificate.BITFLIP.pdf","JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUiAvRjMgNCAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YxIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKMyAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYS1Cb2xkIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMiAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EtT2JsaXF1ZSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjMgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iago1IDAgb2JqCjw8Ci9Db250ZW50cyA5IDAgUiAvTWVkaWFCb3ggWyAwIDAgODQxLjg4OTggNTk1LjI3NTYgXSAvUGFyZW50IDggMCBSIC9SZXNvdXJjZXMgPDwKL0ZvbnQgMSAwIFIgL1Byb2NTZXQgWyAvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJIF0KPj4gL1JvdGF0ZSAwIC9UcmFucyA8PAoKPj4gCiAgL1R5cGUgL1BhZ2UKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL1BhZ2VNb2RlIC9Vc2VOb25lIC9QYWdlcyA4IDAgUiAvVHlwZSAvQ2F0YWxvZwo+PgplbmRvYmoKNyAwIG9iago8PAovQXV0aG9yIChhbm9ueW1vdXMpIC9DcmVhdGlvbkRhdGUgKEQ6MjAwMDAxMDEwMDAwMDArMDAnMDAnKSAvQ3JlYXRvciAoYW5vbnltb3VzKSAvS2V5d29yZHMgKCkgL01vZERhdGUgKEQ6MjAwMDAxMDEwMDAwMDArMDAnMDAnKSAvUHJvZHVjZXIgKFJlcG9ydExhYiBQREYgTGlicmFyeSAtIFwob3BlbnNvdXJjZVwpKSAKICAvU3ViamVjdCAodW5zcGVjaWZpZWQpIC9UaXRsZSAodW50aXRsZWQpIC9UcmFwcGVkIC9GYWxzZQo+PgplbmRvYmoKOCAwIG9iago8PAovQ291bnQgMSAvS2lkcyBbIDUgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iago5IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVvZ3RoIDY0Mgo+PgpzdHJlYW0KR2F0JV4/Iy8xSydTYylKLylKSGsvPzFvM0gwSFNMKFddKydlWmhHWjwoRHMrJyJiSWE3Zk5AailFUUAvQW1jJCozcC9OTEhjLzA4Xz5Mby0hRTRqUCJVIWVIJ2oqXiZhOyZfVScpNFYpK0RDZW4jcFckKS00ISUyR1Q5MzoxbEBES2pvIzNfNXQnPkFXUCFDZWkhQ1dKUiYxLlBDUm1ScjRPO1ZgNERnREFvM0pWY2NaYkk4K2hxOFRyQEVNbCxwTEhqUT4mWWUoOFY7UjYtR1U3QVAtVWg3TkduVWxcbXEiP15SS0suVmxaKTRpKy9JZ0pQYEBJSEdOZ24nN1s9cEFuJkQ1c3VFXyY0Oy8+bVtVN01XTFFGXkBCTC0zZWksdUAwOVFyczZcSjtMIlxCJUUjKiEyMi88Izl1OzBwNGNZI1olUlQoQ3JHTEFYUU1JVSkhTWJCWCJDaUtUNiwlRHFuSGVIWz8qOEtAQk9kZkg3RigxbDZ1aVVlMW9mJyliMFpnJSpSMnBTLjQ0OSdCalhqQyxLLUg2W2ooYUhNVSpsVU9DQDEiKCleV2BaLENPTCQyNS1DVjpcZ11MMUs9LGEtNHQxLDpxbk1rSixaMldcbjZwXk5MVzlnVGAhbEFHI2M1PD4uKCREXEFhakRSYjJeZW4hUUk1bmdmZFlvUEQkcSI1dGpHOkdpLTtHXT5KSE0ndWIoJj5zbWIuPl0oVDpfLkczW0BAKFVXYmpxPDAvc2BoO2pvakFqZVtmYXQyIiZlMT1CaFwwTzJmYXNPNFZRNEU3XyJwYTUuZXA7YidyMkJUdFQmcUNBI2NdY1QkR0RzRiI7NVFbXUYyR3M6U34+ZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgMTAKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDYxIDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDIxOSAwMDAwMCBuIAowMDAwMDAwMzMxIDAwMDAwIG4gCjAwMDAwMDA0NDYgMDAwMDAgbiAKMDAwMDAwMDY0OSAwMDAwMCBuIAowMDAwMDAwNzE3IDAwMDAwIG4gCjAwMDAwMDA5NzggMDAwMDAgbiAKMDAwMDAwMTAzNyAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9JRCAKWzwxYzE3ODE5OGZiZGZhNTFiMjU5OTVkODlkNDEwMjA0Mz48MWMxNzgxOThmYmRmYTUxYjI1OTk1ZDg5ZDQxMDIwNDM+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRvY3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJjZSkKCi9JbmZvIDcgMCBSCi9Sb290IDYgMCBSCi9TaXplIDEwCj4+CnN0YXJ0eHJlZgoxNzY5CiUlRU9GCg=="]},"sigs":{"notice":["exam_notice.txt.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"exam_notice.txt\",\n      \"size\": 347,\n      \"sha256\": \"660e1873fb0c875bceb1d473ab7450585d1b021d1dfa04906dc69990454a705e\",\n      \"version\": \"EX-2026-114\"\n    },\n    \"signer\": {\n      \"key_id\": \"a9cf953135dc92ec\",\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"certificate_serial\": \"5c9f1fd969c69bab\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"ejJEoVdN+OwLPIwxYAHMHeL/Kpqzq0mZrEsMRAcNJrJGPOY4KXkHD69AB+7TbaILO+uhwQsI7EJsAWPKuw5LXx6TN/LI0aG51JbkSVWXFfZKFS7wHFY9d1Y71/aRfRwGw6WYmAUQUYlU7fardTBSY9CN9lu3YVjRniEHXD3JUm2MduQnwAsTJi+C6IxRj4LaWWTiwahrZQcmP6fRfoeuvTK93aCWwKgYVXJW3YiU/oiCva7FE8EMkcIjhGD1oeBfzB6CQBRW+t9dIjx8wzaYCEjvwToLDQRizBM2Wn9V2IEf6uzuOesdQeZVqZD3f+mPYN1VajXxSAcBglwwHhxdM06BAcNWRmdVcy/1NsdkCtvhvIr/mLL1SZ1uTo1EUZhmTae+afrkuQPVBFpWuvVe7DRAbsCO/MsUBZWv8mUiCNnaeO6mHtiw/T2CyTQQK6TFu5sFNrdz1RfVnW/b9JYEAeOI6U42DFxUJ+FWnWPaizbv5DtYcGG4HQnKq2dk3lKL\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"5c9f1fd969c69bab\",\n    \"subject\": {\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"a9cf953135dc92ec\",\n    \"subject_fingerprint_sha256\": \"a9cf953135dc92ec2d0bc6c33c1128325415bd61fa7330077425e496ab1fe2cc\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv/s4ooUnYGm+suOQBouq\\nNK3QusmRR19IHr+oMITchtMCV3BzaWKjR9VHmRlQqs3MqZdQN94q6OCdmAAvs7Yo\\nTV0Smsu/PGxlR3L35DtE0M20cGx9uuaunpXiQscQj6QBvjLwdW/wd0ipWwluCw7S\\nYTMmIcN7R3ZoDdOaLChRVPFi/Rj3tZo/pBcoV7HZO5VSnjgl47lN5Je97ujRYDC9\\nleayZDrqvl9GybLrioHdVlQsylW8ObQD+bdJo7f7LMwHAaa0Pltf9sp+zSdo4mZ9\\nZw+SEKTN8b/x/rxlRpxD2DHHoXyPqPUy1GE2lhliZi3D5SdQE6ANhhVARlLNhEXR\\nCDIF1z984zlADzob2qTyvOuD/ZVE4nZ7Sv27dIuPz5s4tslWsEEywwNLotGRXMZ0\\nHvtXYTMEgF7dcZdur5+VJN9I7oX+aoqjPNvapjEiHHuZxgZUbaBjxTdoV4z2uS//\\nmdf6EZu6URmtlrz1GSe4++ikDdhZXY2uLvnmLlzV9E1DAgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"WaF8/OqZAhZxuBoBn0rJjuKHNcPQ/ERD4SV8Ts3D/UUrAD2BqNHJtQOd4EK1MvdBKLQ0wzeeUaiUirsjeJd+n9S7ifsmjZIq2wgN7xvtpvQLUS++YzC0GNCwiPXF0WolToIWioOCHpZc1DQ83GfijAJHY0OfxeM1o8FQqobI4Y8T6RqdUxPsIUDx6ciKpDeV004N3b5yA/qrQxMfQMUNCaWOM96jVsv5Og9ujH26E/a+s1V/3VnMdpIpC4kJs8i0660HUfi/K1a0q3hm7sjPBbM+mpZb5WLk4hWQcjTJDRLJtvH5PIKijbT/36p25AS7841DyWr8IuvZu+L8wGKW0JHUkESP9MqidevydXKzQMBzr7xNlGNcr0VIZ2qR1Ccs4/xl9J1nS9I8cSoqu3mjVskWjKNetMdue81RRzaHLpbrouXLYCfPTWc+gNhQTRzrKEv7e0lGQWZXT7KbiX7jC0T1BKNpUk5m5F1yHciTmt8FZZlS4tx2Xk7U1dO/vkAp\"\n  }\n}\n"],"transcript":["transcript_DU-2023-0457.csv.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"transcript_DU-2023-0457.csv\",\n      \"size\": 349,\n      \"sha256\": \"359711c6215227aed0e2bcbbe29c357ca6a1c7e4fd5aac7135e101941d041693\",\n      \"version\": \"v3\"\n    },\n    \"signer\": {\n      \"key_id\": \"30079f7327024766\",\n      \"common_name\": \"Registrar\",\n      \"role\": \"Registrar\",\n      \"certificate_serial\": \"055abd3455235230\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"BO8qd95RQz/MEpaP1iN2DdVpTi20PD4L01UobTR5oLHK1/XNkoSW5mvJQI5faKyAoz57Ss7pBwSFW15y/vexWovdqKkRvXHIzBjW9n0sdtlWWuPrR6TLhgm6KGGhc3haRC9vD/dib78Afjsl0eWib5GV50YHit2Fgdp+Pr41ZJKfv1FEty0DhyuT9JhWKHCXka353IU3qw/fkd1mks+HMIky7RLgmrbCEN35rYDkGYihEN3fws9S8U52t9+JzMccIiXHErbz+8PB+jGRpHZdmsRIBA9oS0tOxUyjgssuW4LKNxsH7fomRHSFi7V2OJQ1KFNU/ELe2fZvh94Dw34twOzoT/+02HraJk0prxQO4UE1ITfyg4b1tOu65+y7Iy8dGf2hOAgEx+ur6orpppleD6WXqmxND4oLkDchLFd47gT15a7m+YrbNqOwcQJDVIqTYWI4ICDhEV2VPrXOtMs2Ecw4ZH4jV+plOCb9B+CamchN7Q6FTu/UiIoOuQFScARC\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"055abd3455235230\",\n    \"subject\": {\n      \"common_name\": \"Registrar\",\n      \"role\": \"Registrar\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"30079f7327024766\",\n    \"subject_fingerprint_sha256\": \"30079f7327024766d159cfb0b3f39a6b0ba24423bab8e5aaf9c1d409b8f06cf8\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5WoMJzufEcu0Q9gtZKRv\\nEaBmMuyDW3n5h7YjvkVs8jv4zHwMhNB+v2pQfsd8YzgnInG57zzK8FwQtYVUXlU+\\nwcrZGm8mj901bX4bxNfIIBDKHapj3OQjgm82duIzHNhclC2O00R6XfSyny8SNw59\\nj221l6bZXa5dRqnnuqgXvGj02rV2E2kDtSq80FtNHgcx8HBmiMGNZIMcbEGZkS5P\\nAV8uvhEqYFnH9q18ThK2g24n+2DnR28PEnijI7tVSu6SLfFdfpR/r7iweJCZKbCz\\nEOx8483pTa5b6WP/pfJ0ibG4pdQYpnmo5f9k/pn1PpxIsqTfwUcCV2beUAujKkps\\nXShJwsRr8KrdxQCmj68+6VG2zwpstN7luYtDZRcCPmRljn8WlwJQm4Eu4D6qy9Sp\\nZ6nndERENnYljMA+ns5WH9urzsHCSLFPoHpYfzT9SIHup6/c8cFm4ag+AuB+pI75\\nYn6qrPlx1DC8U5T/Ct7SCxVpGjmWXWqSpUOF3zgbzHzHAgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"B89ELj20E859If74EfFlgWdJyPuKsYAGuT2mmjb4D98sHjIJy/CrdQZzJrpHlnoppKRB3kAr6UMQntKCE5pPSMu+gVD6tfo3BTuRg0Ag7MIyICiNpn1Q6UYnYaZV/8Zhc66MHlfuS8eci1Ky+c1hZ1q/PWwpri7TRJ3YQAE+jRdVBYLevO7M0Xx+s88Jhb5AeEcgfFlj8x7K5UCcoiRJLcMtkv3puZ0lk/JcNCklsQa5MsGPDEDiFpSxtTdCCHAwdQ4YPApcVpepk2AmlxaXNEfgT8xV0EtzAy5UxEzelpGXZRI1dE/oUINUkL8GeMFTn8f4NVCOAY0WXPW7B1mWhPFVBB8i8KwHthP2GcoC6R8gmJ79goHlGuVTneOQpKcMafhlY/KWnOXgvxIE6Vvp9QrbI6xkLgPpBPBz5CMdixTUZ71G2kH8u/eydnJmsE+KLAJYUQvXqTspFasPwVMu5YS/lR0B5TF7c2K2W60R/LjTN5XszuKutq8WUniEEGLq\"\n  }\n}\n"],"degree":["degree_certificate_DU-2023-0457.pdf.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"degree_certificate_DU-2023-0457.pdf\",\n      \"size\": 2182,\n      \"sha256\": \"65993d6148f0fcb140ced4cd934e5a01b58401845abdb51b5fac6731b159ba97\",\n      \"version\": \"v1\"\n    },\n    \"signer\": {\n      \"key_id\": \"a9cf953135dc92ec\",\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"certificate_serial\": \"5c9f1fd969c69bab\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"X2BXrPJ3jeFgVyH+HTN5LlZ9a8jPZvZrWWQ9eULZowtWnoGvi7wR1idHSW0WpmuQ03O5XII4mbcXuGs3L7Gl0VUhpn6UgEHpZgwts2/jpsjXk1b4kPfPX0kzqN6JzJG0bok2uyVlroRqENySPiZ8XWo5T0bqAUYeOOcAW16mTfptolH6p6NGzXl0s25UDrJzAMXA9qUSvmzBNIBSjckumlvmHZj4tis58wgH5iB7dpBqbo1JfqRGR6fRMhaOk3zIZxPIM6GhLBgy/CRv5FC0Mxg6I6t+8kB5sTLH/yBPnKc3rMv+LmHYo7CHqbypu8hwqGfMKZbP2h/S7TBjjb5omm0eXjCjn5VEV7JaVf/Q0qTWiqnKZYb9CF/PjFVYRP3ZbqjgUxUEl/k0B57XzJJRbvSSq81g8GGku3jxKfIdR23IKrfnIuFeCeBWH9++6tn4b4UbxJCTg1p66qQzPTv5E2y/8jDNI04UOBHkLArXFBuwy8Jc94aLV/HLylIdDz/t\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"5c9f1fd969c69bab\",\n    \"subject\": {\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"a9cf953135dc92ec\",\n    \"subject_fingerprint_sha256\": \"a9cf953135dc92ec2d0bc6c33c1128325415bd61fa7330077425e496ab1fe2cc\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv/s4ooUnYGm+suOQBouq\\nNK3QusmRR19IHr+oMITchtMCV3BzaWKjR9VHmRlQqs3MqZdQN94q6OCdmAAvs7Yo\\nTV0Smsu/PGxlR3L35DtE0M20cGx9uuaunpXiQscQj6QBvjLwdW/wd0ipWwluCw7S\\nYTMmIcN7R3ZoDdOaLChRVPFi/Rj3tZo/pBcoV7HZO5VSnjgl47lN5Je97ujRYDC9\\nleayZDrqvl9GybLrioHdVlQsylW8ObQD+bdJo7f7LMwHAaa0Pltf9sp+zSdo4mZ9\\nZw+SEKTN8b/x/rxlRpxD2DHHoXyPqPUy1GE2lhliZi3D5SdQE6ANhhVARlLNhEXR\\nCDIF1z984zlADzob2qTyvOuD/ZVE4nZ7Sv27dIuPz5s4tslWsEEywwNLotGRXMZ0\\nHvtXYTMEgF7dcZdur5+VJN9I7oX+aoqjPNvapjEiHHuZxgZUbaBjxTdoV4z2uS//\\nmdf6EZu6URmtlrz1GSe4++ikDdhZXY2uLvnmLlzV9E1DAgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"WaF8/OqZAhZxuBoBn0rJjuKHNcPQ/ERD4SV8Ts3D/UUrAD2BqNHJtQOd4EK1MvdBKLQ0wzeeUaiUirsjeJd+n9S7ifsmjZIq2wgN7xvtpvQLUS++YzC0GNCwiPXF0WolToIWioOCHpZc1DQ83GfijAJHY0OfxeM1o8FQqobI4Y8T6RqdUxPsIUDx6ciKpDeV004N3b5yA/qrQxMfQMUNCaWOM96jVsv5Og9ujH26E/a+s1V/3VnMdpIpC4kJs8i0660HUfi/K1a0q3hm7sjPBbM+mpZb5WLk4hWQcjTJDRLJtvH5PIKijbT/36p25AS7841DyWr8IuvZu+L8wGKW0JHUkESP9MqidevydXKzQMBzr7xNlGNcr0VIZ2qR1Ccs4/xl9J1nS9I8cSoqu3mjVskWjKNetMdue81RRzaHLpbrouXLYCfPTWc+gNhQTRzrKEv7e0lGQWZXT7KbiX7jC0T1BKNpUk5m5F1yHciTmt8FZZlS4tx2Xk7U1dO/vkAp\"\n  }\n}\n"],"notice_flip":["exam_notice.txt.BITFLIP.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"exam_notice.txt\",\n      \"size\": 347,\n      \"sha256\": \"660e1873fb0c875bceb1d473ab7450585d1b021d1dfa04906dc69990454a705e\",\n      \"version\": \"EX-2026-114\"\n    },\n    \"signer\": {\n      \"key_id\": \"a9cf953135dc92ec\",\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"certificate_serial\": \"5c9f1fd969c69bab\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"ejJEoVdN+OwLPI0xYAHMHeL/Kpqzq0mZrEsMRAcNJrJGPOY4KXkHD69AB+7TbaILO+uhwQsI7EJsAWPKuw5LXx6TN/LI0aG51JbkSVWXFfZKFS7wHFY9d1Y71/aRfRwGw6WYmAUQUYlU7fardTBSY9CN9lu3YVjRniEHXD3JUm2MduQnwAsTJi+C6IxRj4LaWWTiwahrZQcmP6fRfoeuvTK93aCWwKgYVXJW3YiU/oiCva7FE8EMkcIjhGD1oeBfzB6CQBRW+t9dIjx8wzaYCEjvwToLDQRizBM2Wn9V2IEf6uzuOesdQeZVqZD3f+mPYN1VajXxSAcBglwwHhxdM06BAcNWRmdVcy/1NsdkCtvhvIr/mLL1SZ1uTo1EUZhmTae+afrkuQPVBFpWuvVe7DRAbsCO/MsUBZWv8mUiCNnaeO6mHtiw/T2CyTQQK6TFu5sFNrdz1RfVnW/b9JYEAeOI6U42DFxUJ+FWnWPaizbv5DtYcGG4HQnKq2dk3lKL\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"5c9f1fd969c69bab\",\n    \"subject\": {\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"a9cf953135dc92ec\",\n    \"subject_fingerprint_sha256\": \"a9cf953135dc92ec2d0bc6c33c1128325415bd61fa7330077425e496ab1fe2cc\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv/s4ooUnYGm+suOQBouq\\nNK3QusmRR19IHr+oMITchtMCV3BzaWKjR9VHmRlQqs3MqZdQN94q6OCdmAAvs7Yo\\nTV0Smsu/PGxlR3L35DtE0M20cGx9uuaunpXiQscQj6QBvjLwdW/wd0ipWwluCw7S\\nYTMmIcN7R3ZoDdOaLChRVPFi/Rj3tZo/pBcoV7HZO5VSnjgl47lN5Je97ujRYDC9\\nleayZDrqvl9GybLrioHdVlQsylW8ObQD+bdJo7f7LMwHAaa0Pltf9sp+zSdo4mZ9\\nZw+SEKTN8b/x/rxlRpxD2DHHoXyPqPUy1GE2lhliZi3D5SdQE6ANhhVARlLNhEXR\\nCDIF1z984zlADzob2qTyvOuD/ZVE4nZ7Sv27dIuPz5s4tslWsEEywwNLotGRXMZ0\\nHvtXYTMEgF7dcZdur5+VJN9I7oX+aoqjPNvapjEiHHuZxgZUbaBjxTdoV4z2uS//\\nmdf6EZu6URmtlrz1GSe4++ikDdhZXY2uLvnmLlzV9E1DAgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"WaF8/OqZAhZxuBoBn0rJjuKHNcPQ/ERD4SV8Ts3D/UUrAD2BqNHJtQOd4EK1MvdBKLQ0wzeeUaiUirsjeJd+n9S7ifsmjZIq2wgN7xvtpvQLUS++YzC0GNCwiPXF0WolToIWioOCHpZc1DQ83GfijAJHY0OfxeM1o8FQqobI4Y8T6RqdUxPsIUDx6ciKpDeV004N3b5yA/qrQxMfQMUNCaWOM96jVsv5Og9ujH26E/a+s1V/3VnMdpIpC4kJs8i0660HUfi/K1a0q3hm7sjPBbM+mpZb5WLk4hWQcjTJDRLJtvH5PIKijbT/36p25AS7841DyWr8IuvZu+L8wGKW0JHUkESP9MqidevydXKzQMBzr7xNlGNcr0VIZ2qR1Ccs4/xl9J1nS9I8cSoqu3mjVskWjKNetMdue81RRzaHLpbrouXLYCfPTWc+gNhQTRzrKEv7e0lGQWZXT7KbiX7jC0T1BKNpUk5m5F1yHciTmt8FZZlS4tx2Xk7U1dO/vkAp\"\n  }\n}\n"],"transcript_edit":["transcript.EDITED-ATTRIBUTES.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"transcript_DU-2023-0457.csv\",\n      \"size\": 349,\n      \"sha256\": \"359711c6215227aed0e2bcbbe29c357ca6a1c7e4fd5aac7135e101941d041693\",\n      \"version\": \"v4-final\"\n    },\n    \"signer\": {\n      \"key_id\": \"30079f7327024766\",\n      \"common_name\": \"Registrar\",\n      \"role\": \"Registrar\",\n      \"certificate_serial\": \"055abd3455235230\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"BO8qd95RQz/MEpaP1iN2DdVpTi20PD4L01UobTR5oLHK1/XNkoSW5mvJQI5faKyAoz57Ss7pBwSFW15y/vexWovdqKkRvXHIzBjW9n0sdtlWWuPrR6TLhgm6KGGhc3haRC9vD/dib78Afjsl0eWib5GV50YHit2Fgdp+Pr41ZJKfv1FEty0DhyuT9JhWKHCXka353IU3qw/fkd1mks+HMIky7RLgmrbCEN35rYDkGYihEN3fws9S8U52t9+JzMccIiXHErbz+8PB+jGRpHZdmsRIBA9oS0tOxUyjgssuW4LKNxsH7fomRHSFi7V2OJQ1KFNU/ELe2fZvh94Dw34twOzoT/+02HraJk0prxQO4UE1ITfyg4b1tOu65+y7Iy8dGf2hOAgEx+ur6orpppleD6WXqmxND4oLkDchLFd47gT15a7m+YrbNqOwcQJDVIqTYWI4ICDhEV2VPrXOtMs2Ecw4ZH4jV+plOCb9B+CamchN7Q6FTu/UiIoOuQFScARC\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"055abd3455235230\",\n    \"subject\": {\n      \"common_name\": \"Registrar\",\n      \"role\": \"Registrar\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"30079f7327024766\",\n    \"subject_fingerprint_sha256\": \"30079f7327024766d159cfb0b3f39a6b0ba24423bab8e5aaf9c1d409b8f06cf8\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5WoMJzufEcu0Q9gtZKRv\\nEaBmMuyDW3n5h7YjvkVs8jv4zHwMhNB+v2pQfsd8YzgnInG57zzK8FwQtYVUXlU+\\nwcrZGm8mj901bX4bxNfIIBDKHapj3OQjgm82duIzHNhclC2O00R6XfSyny8SNw59\\nj221l6bZXa5dRqnnuqgXvGj02rV2E2kDtSq80FtNHgcx8HBmiMGNZIMcbEGZkS5P\\nAV8uvhEqYFnH9q18ThK2g24n+2DnR28PEnijI7tVSu6SLfFdfpR/r7iweJCZKbCz\\nEOx8483pTa5b6WP/pfJ0ibG4pdQYpnmo5f9k/pn1PpxIsqTfwUcCV2beUAujKkps\\nXShJwsRr8KrdxQCmj68+6VG2zwpstN7luYtDZRcCPmRljn8WlwJQm4Eu4D6qy9Sp\\nZ6nndERENnYljMA+ns5WH9urzsHCSLFPoHpYfzT9SIHup6/c8cFm4ag+AuB+pI75\\nYn6qrPlx1DC8U5T/Ct7SCxVpGjmWXWqSpUOF3zgbzHzHAgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"B89ELj20E859If74EfFlgWdJyPuKsYAGuT2mmjb4D98sHjIJy/CrdQZzJrpHlnoppKRB3kAr6UMQntKCE5pPSMu+gVD6tfo3BTuRg0Ag7MIyICiNpn1Q6UYnYaZV/8Zhc66MHlfuS8eci1Ky+c1hZ1q/PWwpri7TRJ3YQAE+jRdVBYLevO7M0Xx+s88Jhb5AeEcgfFlj8x7K5UCcoiRJLcMtkv3puZ0lk/JcNCklsQa5MsGPDEDiFpSxtTdCCHAwdQ4YPApcVpepk2AmlxaXNEfgT8xV0EtzAy5UxEzelpGXZRI1dE/oUINUkL8GeMFTn8f4NVCOAY0WXPW7B1mWhPFVBB8i8KwHthP2GcoC6R8gmJ79goHlGuVTneOQpKcMafhlY/KWnOXgvxIE6Vvp9QrbI6xkLgPpBPBz5CMdixTUZ71G2kH8u/eydnJmsE+KLAJYUQvXqTspFasPwVMu5YS/lR0B5TF7c2K2W60R/LjTN5XszuKutq8WUniEEGLq\"\n  }\n}\n"],"notice_rehash":["exam_notice.RECOMPUTED-HASH.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"exam_notice.txt\",\n      \"size\": 347,\n      \"sha256\": \"d0b673599130d7c11f3d843c8f91e292324ba9a9e9f49f1e4656b56dc1eda048\",\n      \"version\": \"EX-2026-114\"\n    },\n    \"signer\": {\n      \"key_id\": \"a9cf953135dc92ec\",\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"certificate_serial\": \"5c9f1fd969c69bab\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"ejJEoVdN+OwLPIwxYAHMHeL/Kpqzq0mZrEsMRAcNJrJGPOY4KXkHD69AB+7TbaILO+uhwQsI7EJsAWPKuw5LXx6TN/LI0aG51JbkSVWXFfZKFS7wHFY9d1Y71/aRfRwGw6WYmAUQUYlU7fardTBSY9CN9lu3YVjRniEHXD3JUm2MduQnwAsTJi+C6IxRj4LaWWTiwahrZQcmP6fRfoeuvTK93aCWwKgYVXJW3YiU/oiCva7FE8EMkcIjhGD1oeBfzB6CQBRW+t9dIjx8wzaYCEjvwToLDQRizBM2Wn9V2IEf6uzuOesdQeZVqZD3f+mPYN1VajXxSAcBglwwHhxdM06BAcNWRmdVcy/1NsdkCtvhvIr/mLL1SZ1uTo1EUZhmTae+afrkuQPVBFpWuvVe7DRAbsCO/MsUBZWv8mUiCNnaeO6mHtiw/T2CyTQQK6TFu5sFNrdz1RfVnW/b9JYEAeOI6U42DFxUJ+FWnWPaizbv5DtYcGG4HQnKq2dk3lKL\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"5c9f1fd969c69bab\",\n    \"subject\": {\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"a9cf953135dc92ec\",\n    \"subject_fingerprint_sha256\": \"a9cf953135dc92ec2d0bc6c33c1128325415bd61fa7330077425e496ab1fe2cc\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv/s4ooUnYGm+suOQBouq\\nNK3QusmRR19IHr+oMITchtMCV3BzaWKjR9VHmRlQqs3MqZdQN94q6OCdmAAvs7Yo\\nTV0Smsu/PGxlR3L35DtE0M20cGx9uuaunpXiQscQj6QBvjLwdW/wd0ipWwluCw7S\\nYTMmIcN7R3ZoDdOaLChRVPFi/Rj3tZo/pBcoV7HZO5VSnjgl47lN5Je97ujRYDC9\\nleayZDrqvl9GybLrioHdVlQsylW8ObQD+bdJo7f7LMwHAaa0Pltf9sp+zSdo4mZ9\\nZw+SEKTN8b/x/rxlRpxD2DHHoXyPqPUy1GE2lhliZi3D5SdQE6ANhhVARlLNhEXR\\nCDIF1z984zlADzob2qTyvOuD/ZVE4nZ7Sv27dIuPz5s4tslWsEEywwNLotGRXMZ0\\nHvtXYTMEgF7dcZdur5+VJN9I7oX+aoqjPNvapjEiHHuZxgZUbaBjxTdoV4z2uS//\\nmdf6EZu6URmtlrz1GSe4++ikDdhZXY2uLvnmLlzV9E1DAgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"WaF8/OqZAhZxuBoBn0rJjuKHNcPQ/ERD4SV8Ts3D/UUrAD2BqNHJtQOd4EK1MvdBKLQ0wzeeUaiUirsjeJd+n9S7ifsmjZIq2wgN7xvtpvQLUS++YzC0GNCwiPXF0WolToIWioOCHpZc1DQ83GfijAJHY0OfxeM1o8FQqobI4Y8T6RqdUxPsIUDx6ciKpDeV004N3b5yA/qrQxMfQMUNCaWOM96jVsv5Og9ujH26E/a+s1V/3VnMdpIpC4kJs8i0660HUfi/K1a0q3hm7sjPBbM+mpZb5WLk4hWQcjTJDRLJtvH5PIKijbT/36p25AS7841DyWr8IuvZu+L8wGKW0JHUkESP9MqidevydXKzQMBzr7xNlGNcr0VIZ2qR1Ccs4/xl9J1nS9I8cSoqu3mjVskWjKNetMdue81RRzaHLpbrouXLYCfPTWc+gNhQTRzrKEv7e0lGQWZXT7KbiX7jC0T1BKNpUk5m5F1yHciTmt8FZZlS4tx2Xk7U1dO/vkAp\"\n  }\n}\n"],"impostor":["transcript_DU-2023-0457.csv.impostor.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"transcript_DU-2023-0457.csv\",\n      \"size\": 349,\n      \"sha256\": \"359711c6215227aed0e2bcbbe29c357ca6a1c7e4fd5aac7135e101941d041693\",\n      \"version\": \"v1\"\n    },\n    \"signer\": {\n      \"key_id\": \"6583cc5b4bf9ba70\",\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"certificate_serial\": null\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"aTbkRnOQN10hbYtMA5enOQPS6PdITKtDY0DbwryIHOfmwev8/qc+279obv5INsNznF1uBXtuJ73cpWeQp2bRyAl9ZRE+N9/Kv+SEvUh33y3UmPikO5E3e5AX/oJ8+c23+Sm7SSTiNccZgmssmq6itAPtBl2TU2YShiKog0IrfiB1/hOtUY80XEYlAxKxdY0sdbyB1CpCheoznmRXC/fiDPr/6R97FgA/5VyngoWJI0CuSQoKS2Zfo+qxkhGL3LSJttmgcJ40QkRvC5HJsRA3kWUBG2yvsJLcpHvmPxdrfCcqw0dJDiVuE5n2E+o1W4LljfoWzW95bEKXe3LBYFxtLijscyZEhAlyhzK52KjZaOnN8+YlaHKscG4cb5M9N5yWx+QvPqfuvBLFX2A92ZsIlxYEaDLlLKf1o2ZerGtpVeIQlWh6881aRGgMoN7TAhk0+nmIki55ENG5vpzKp/gGbx0ZXvB882+yuzkfYEk73eAER47trOxgTrTcbkTqYWA3\"\n}\n"],"forged":["exam_notice.FORGED-CERT.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"exam_notice.txt\",\n      \"size\": 347,\n      \"sha256\": \"660e1873fb0c875bceb1d473ab7450585d1b021d1dfa04906dc69990454a705e\",\n      \"version\": \"EX-2026-114\"\n    },\n    \"signer\": {\n      \"key_id\": \"6583cc5b4bf9ba70\",\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"certificate_serial\": null\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"YyWoLdENSbOcwM4dHt6rsadbaGfH14vYrDYnYHYJtakuZIEkpZfuwxtGVWfgckbP96gmLHqaKnKNav8Sv7xcEhIye17WFcvcB+cIO8HeU/3/4Z4j+hAwX/iqClCvQKHQJ+gQbs/Psa6LkrN/i/iUJI3POM30YrDsstArCn8I4F5d/NzkCmCTnAnOzmhA/JKgZohhzdhFFU26YRyPbAWYxWdYAzUQ8ieniBiGrU3aRusB8naFf+KPG+BEKQsxJvXLEPftUJgdx7wpm8MpQrvE6rU5tKoDF1t5uEXi7ZzQQ+Qp7y5rrnTU+5TeZRfsFZC9sISoicgSXcvrpyJ12CXCsfKjLRNiXfgfBCo51PlGMVX3douG/YfAPeRZTYmXnSEgDGZ4k1qHfJvuEJKdxG4c5nOrnIzfWnMAoIRM0pmA3KWKzPmOAcS2VxqQbhTdAd7jTjrtOgbRnMpGFKUofROj4pUccVog2Ss8cMRh2G5xJiaIyLSON0rH15ntgBhCQPnB\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"5c9f1fd969c69bab\",\n    \"subject\": {\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"6583cc5b4bf9ba70\",\n    \"subject_fingerprint_sha256\": \"6583cc5b4bf9ba702fd3c458284324175e944db7d3e295099db51cf3be72b2a3\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA0aZ6WMR4//FAvrwkKC96\\nzdyG7a4I0kkHuR2P00wgF22qnxCWSN5fRmQfYf7Knm/6gH6UCJ0otFp5RITey4OD\\nK7cRJXIB6kMaP88EFwq2aXubxJwB3vcMBqgH7ZzHuL4LYm61dfFrYtoA0PfQiky/\\nSw43czDkmJmgMs9gDIUhctNt8wN/5a4i1oWZ/aij3VsqTswEbD/DkBid53wH/Vbg\\nX3tqeRbrCL9/xqLrSihFpn3Vf1Ib0i4lMa3Rgg4+b9MxmRLN+wMOqZq+cJmiWcrC\\nxueZTpXiAo2j61GHflKgf5b/S3sEjBkkV2dG/OPrUtH4VXMCw+NhOyZTQn6S/WFa\\n3ndV2iq2jMR4Ta2mu0A5y+fAyOpiIRwEtWVVE93Z3PnXKjfg2EupOIwIJTIIMeYA\\n7mx69gi2QQ/aMahr2kbaJ3GwHKoAIH91gqNXBYNTctJ7KU1l+bUgRCpqVarUcR3k\\nd3wYrFto4VizJh2ZyWvTcv/VfPNdGLKY7Z8NxKGPKXStAgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"WaF8/OqZAhZxuBoBn0rJjuKHNcPQ/ERD4SV8Ts3D/UUrAD2BqNHJtQOd4EK1MvdBKLQ0wzeeUaiUirsjeJd+n9S7ifsmjZIq2wgN7xvtpvQLUS++YzC0GNCwiPXF0WolToIWioOCHpZc1DQ83GfijAJHY0OfxeM1o8FQqobI4Y8T6RqdUxPsIUDx6ciKpDeV004N3b5yA/qrQxMfQMUNCaWOM96jVsv5Og9ujH26E/a+s1V/3VnMdpIpC4kJs8i0660HUfi/K1a0q3hm7sjPBbM+mpZb5WLk4hWQcjTJDRLJtvH5PIKijbT/36p25AS7841DyWr8IuvZu+L8wGKW0JHUkESP9MqidevydXKzQMBzr7xNlGNcr0VIZ2qR1Ccs4/xl9J1nS9I8cSoqu3mjVskWjKNetMdue81RRzaHLpbrouXLYCfPTWc+gNhQTRzrKEv7e0lGQWZXT7KbiX7jC0T1BKNpUk5m5F1yHciTmt8FZZlS4tx2Xk7U1dO/vkAp\"\n  }\n}\n"],"revoked":["exam_notice.txt.revoked-signer.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"exam_notice.txt\",\n      \"size\": 347,\n      \"sha256\": \"660e1873fb0c875bceb1d473ab7450585d1b021d1dfa04906dc69990454a705e\",\n      \"version\": \"EX-2026-114\"\n    },\n    \"signer\": {\n      \"key_id\": \"7ef8fff3f68dd68b\",\n      \"common_name\": \"Former Deputy Registrar\",\n      \"role\": \"Deputy Registrar (left office)\",\n      \"certificate_serial\": \"bf637246d8ab4a78\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"KkpRKO74Z9YhXELMFCTWZURRLD7pMBTbpeOrCL0PGmI3vxJHLyEcmwTANnOxriN5A7i4rgeCYViKx8gEv2Z56GG3yJfVvNDP9t59YAZRmN/KV5LmJ/k1HZpaWd0SNJt81PhESqneApx3x8fLfer68GAzvXKlriKYDiQuRmzWUCEui7uVfJ02W3x3PRHPkJzcbfaCqm1LuepvtH75IZVSY4XCvVZROmD+MSJRzBM58EEvHlcdGcRERQRYL2LWoMXVky4uHNJNg4oSvVO7XVxynUFHdu3xujkNzgDV2mD16r6nl/0IdIqlP0ARGhYkoMgZoiZO4/Lu4PiFF9GKzXnE1YmfjIB0bYYEJ/M64G+NqUqCq9upOzj68mFCPtmhXPLA1iOYOawXmhWQu7MkHoXywtVJRop793qEotxT+Ywx3/GX5xbumF7iqlwv1ZWekpdWJ1MXC4pcjLxr2whVDjHhzFuPWD3Jsa0mWdcNS84/Nrc6CqDPv7DUcPMSZDoi+R3B\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"bf637246d8ab4a78\",\n    \"subject\": {\n      \"common_name\": \"Former Deputy Registrar\",\n      \"role\": \"Deputy Registrar (left office)\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"7ef8fff3f68dd68b\",\n    \"subject_fingerprint_sha256\": \"7ef8fff3f68dd68bf715e565aaedcd83b2b6595494c878dedd55c7950965ab70\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAl5UcK6wPh9LnnBYLpzw9\\nRw+JIBB5IAMtcbmqPfD2lAAi98onmswr5oOyPSdqvjYCGuAX+vPTfu/3A76D6xa/\\niA3HcW6YaH3EbQzaV38pdJC948hNVljl38As+bqjYWPmr6qQ+NbPXRCGjzEoh4m1\\nYynbSI2QJmJWSXTvBpJvii5fMAFEniOtuU7e+UQ78BrXDehYyGrgWoKcpwDPNY+g\\netDM+m8EjLMgu79UwMou0cciVWWoCyWfrNAMKx/IdE9Xq1wjePrRaTuhcR/79wnr\\nTQTPafjZ3QzLs7rEJ8mHnX/MRE9d1Yr6jl/zafYaHVL3MSHeV/4yNy2z/QBzN6zf\\n9SH4vziJWH1sPaHa2UgYO9R6/3gp5a8PcjFJ559La3VV4ELuSVUpcw0qfSSPLUDW\\nxPgQPcuttQVUaJNLkWtF87B3rbQ8STTeoMxKTYyZsyOUN45DPqXVZsrkdbZK03xl\\nsXuB77W5rxlEiuf4i+U+mt1D27A34S5dFU8DL/cJPGT9AgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2026-11-27T12:28:12Z\",\n    \"not_after\": \"2027-11-27T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"IZrniS32JjXUGYC3/dIu4kjxQfDUglKNBmjHZTFRx9B0Cn8d5pSaTQBfqLBui5DYKGVikXexIhcFVZ0nnKKBEdnSDYZJxtta89xICs8hHzPB5Axgs27XMJspC1To/IycyMwqWEU8qvvA264xCTJB7UrXGBLnb2JjugDouQtWPeVuN0afbjBfbUsid8wuClap5FLrKwktlzPK/qY4C+X8B/CYZVhGIudyWbL5qTldzybCDr5xvUeAvTRxLt3WUsrwrFuJvgw9+8+fd5bg1eMPveZh5OrhD6P4cBdFjddmOkk/f2M1vnBKSMo4/oxP+Nrypl8IGJ9BgPjzy21RxQVLIM54o3BRWQi5AFYf9rzAqcprjP/gWT4OwgKpeGvK5Y+DeGVFcFl5sbCbgHSLJs8bh3bPimIoRB3BjAPfeHxwsHTcQqAK9AkyctK4O/4qV/fCTpovTqmaB7NsHuGA+kvj8spZIrpqNdRDz+KDzEEFXVuT8tD7lU//kP7a7gaokTgo\"\n  }\n}\n"],"expired":["exam_notice.txt.expired-cert.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"exam_notice.txt\",\n      \"size\": 347,\n      \"sha256\": \"660e1873fb0c875bceb1d473ab7450585d1b021d1dfa04906dc69990454a705e\",\n      \"version\": \"EX-2026-114\"\n    },\n    \"signer\": {\n      \"key_id\": \"a019a6903dc141d3\",\n      \"common_name\": \"Temporary Exam Clerk\",\n      \"role\": \"Exam Clerk (contract ended)\",\n      \"certificate_serial\": \"523ec6724017c314\"\n    },\n    \"signed_at_utc\": \"2025-10-28T12:28:12Z\"\n  },\n  \"signature_b64\": \"kJEMFAU08wT6i0ipeWkn1Ch11PlZKggjCCYe32TXmXfYYo6OUUNDRJclyCjtkePpxnB+waJh56kvf3SL3+zjWgKswH7DLduFKT0jaa0Tp3pdHn5my8iVivrDTScWOidng7NRMi63ecSu5VfFU7z+3d19bqJw4q0eaQJxryKAFEpsElLRzYZQGBIvkuJDaten3q8csMdGiQzoyBg/Wj0utWXKW8yOjL9Efrzy+zyg4fcu28Df/ZOTUZAOX1uvDhOi92oKQyWlRqOO57VOivMtjEHTkzFou/bf0aXL/oHxMgTWO/L7VM1Vi9qCHguGTco2n9CYzIJ8/mRIS4tER0jlFPHRHAx6zYe3Fgi/Aw7T2G6sk+kNcY8LpC/mp2zvSe/KWBjw1GSCJSPcvZe/Jhjhh2c4qCbl/F5yQ6s4f9FQZWIzqnliLL6THWLIESsitXBMJxQMjjk1iinD2402dq+SROBlp4D2mMJaH3DgOqR+3nOxUqnlbh//Qr9Yk3Ifh2oE\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"523ec6724017c314\",\n    \"subject\": {\n      \"common_name\": \"Temporary Exam Clerk\",\n      \"role\": \"Exam Clerk (contract ended)\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"a019a6903dc141d3\",\n    \"subject_fingerprint_sha256\": \"a019a6903dc141d3c603252d18c5ba92545f1b4d74d26f65ad174bd3a51d6dc0\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvri7VOuOq7jYhIon5kRX\\nKtcchAMg8ev4ICOVdaAVk2e2x3iklzBDh0+hE9OiV4QuO0avMGrdfWuUg9Dh57Wg\\nR46IXmk4AllVdPCLbpJQ1nspstBkAx14DSh4rz/h9J9Z9dSc6xIHX9y4vRLGfzjO\\n+sbOjc6eG7vhdHGSS1HPzzgqcL2YNiEfBlnwFrGTR/MDx5zDpas4YheZgzLMPjAQ\\nrb8dFBcxM3jB7OP7hwyMxIzcnBGv7x7WpEl0hEPm34m5wAbBIyAsUt2A7/97XxdZ\\nEmg7wJAbm1+qiZRO+c89Mhp1XKL46XUeLdhIDCIQh1CN1amSqnNstytrzv6PzJm4\\n80q+m22F1nWomB7W3Uorl/+H4DcDTbwgYNtrw3ToPzjgoIReHi+oRRzETqpMaXRg\\nAss3mMuLPoSKG58aYQkAj5hNfkG3YHhzD0VNR4pEqDFY+Rn8ELZkbo7G2HHCYcmH\\n/x4EVlbdEuMwvT4btQA/eNniqeHnrjASV8l5idWfb9T3AgMBAAE=\\n-----END PUBLIC KEY-----\\n\",\n    \"issuer\": {\n      \"common_name\": \"Examinations Office CA\",\n      \"organization\": \"Demo University\",\n      \"role\": \"Issuing Certification Authority\"\n    },\n    \"issuer_key_id\": \"e8520355b701a28b\",\n    \"not_before\": \"2025-10-23T12:28:12Z\",\n    \"not_after\": \"2025-11-22T12:28:12Z\",\n    \"is_ca\": false,\n    \"key_usage\": [\n      \"document-signing\"\n    ],\n    \"signature_algorithm\": \"RSA-PSS-SHA256\",\n    \"notice\": \"CLASSROOM TRUST MODEL - not a real certificate\",\n    \"signature_b64\": \"YgT1cKtLJQp8b/hmNd+LdUCmUdjQV4dPG1TTy3ud4ozNkAt3YhHw6VePHgHkfBF5JbGiviGB00tjs9ZB8LuNsuVq/09qFAMp96XaPNfrc24Qxrhud1WZdEVBkJQuTlf6a3UZ0a3F/Wj9jIxmxVb21olx1zIrOQh6uRtrjSJPpF9XSsR3fEuFapN7suIg4xeR6LXsC5XvRtehhARb6zG8D2gP660eSFwUFFhyy+qmJ/oKC4zB77dzTDBhsJx0Um4oVROzfMWz46WRHIq1yesMMDEsj2nDXmhodI9n0EvqEy9loTA3akxZz/nFxwhQtQc0LLzUkNX7bMR1DsGo5dr1/3398UXIVC608LM8M7glGJJWutFNeWgPbIZSC2TPYk8ASxsTI0Ccfl4lIZ8xIiCAvRPeOwHd0HoWhJ29xeog6Rjky+RoQQyUmOsaKSXtKqmZ6iPdxVmwswgBCbaIFrKU4C/PwQ/QcMXa5Q3BLV5LrwkbirzOGOY58UxvwG4HLUJI\"\n  }\n}\n"],"notjson":["not_json.sig.json","this is not a signature\n"],"truncated":["truncated.sig.json","{\n  \"signed_attributes\": {\n    \"format\": \"DSCV-SIG/1\",\n    \"algorithm\": \"RSA-PSS-SHA256\",\n    \"document\": {\n      \"filename\": \"exam_notice.txt\",\n      \"size\": 347,\n      \"sha256\": \"660e1873fb0c875bceb1d473ab7450585d1b021d1dfa04906dc69990454a705e\",\n      \"version\": \"EX-2026-114\"\n    },\n    \"signer\": {\n      \"key_id\": \"a9cf953135dc92ec\",\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"certificate_serial\": \"5c9f1fd969c69bab\"\n    },\n    \"signed_at_utc\": \"2026-11-27T12:28:12Z\"\n  },\n  \"signature_b64\": \"ejJEoVdN+OwLPIwxYAHMHeL/Kpqzq0mZrEsMRAcNJrJGPOY4KXkHD69AB+7TbaILO+uhwQsI7EJsAWPKuw5LXx6TN/LI0aG51JbkSVWXFfZKFS7wHFY9d1Y71/aRfRwGw6WYmAUQUYlU7fardTBSY9CN9lu3YVjRniEHXD3JUm2MduQnwAsTJi+C6IxRj4LaWWTiwahrZQcmP6fRfoeuvTK93aCWwKgYVXJW3YiU/oiCva7FE8EMkcIjhGD1oeBfzB6CQBRW+t9dIjx8wzaYCEjvwToLDQRizBM2Wn9V2IEf6uzuOesdQeZVqZD3f+mPYN1VajXxSAcBglwwHhxdM06BAcNWRmdVcy/1NsdkCtvhvIr/mLL1SZ1uTo1EUZhmTae+afrkuQPVBFpWuvVe7DRAbsCO/MsUBZWv8mUiCNnaeO6mHtiw/T2CyTQQK6TFu5sFNrdz1RfVnW/b9JYEAeOI6U42DFxUJ+FWnWPaizbv5DtYcGG4HQnKq2dk3lKL\",\n  \"certificate\": {\n    \"cert_type\": \"classroom-certificate\",\n    \"version\": 1,\n    \"serial\": \"5c9f1fd969c69bab\",\n    \"subject\": {\n      \"common_name\": \"Controller of Examinations\",\n      \"role\": \"Controller of Examinations\",\n      \"organization\": \"Demo University\"\n    },\n    \"subject_key_id\": \"a9cf953135dc92ec\",\n    \"subject_fingerprint_sha256\": \"a9cf953135dc92ec2d0bc6c33c1128325415bd61fa7330077425e496ab1fe2cc\",\n    \"subject_public_key_pem\": \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMII"]},"scenarios":[["S01","Degree certificate (PDF), genuine","degree","degree","VALID"],["S02","Transcript (CSV), genuine","transcript","transcript","VALID"],["S03","Exam notice, genuine","notice","notice","VALID"],["S05","Exam time changed 09:00 \u2192 08:00","notice_mod","notice","DOCUMENT_MODIFIED"],["S06","Grade changed B+ \u2192 A","transcript_mod","transcript","DOCUMENT_MODIFIED"],["S07","One bit flipped in the PDF","degree_flip","degree","DOCUMENT_MODIFIED"],["S08","One bit flipped in the signature","notice","notice_flip","SIGNATURE_INVALID"],["S09","Version label edited, not re-signed","transcript","transcript_edit","SIGNATURE_INVALID"],["S10","Attacker recomputes the hash","notice_mod","notice_rehash","SIGNATURE_INVALID"],["S13","Impostor key, copied name","transcript","impostor","UNKNOWN_SIGNER"],["S14","Impostor embeds a forged certificate","notice","forged","CERT_SIGNATURE_INVALID"],["S15","Signer's certificate revoked","notice","revoked","CERT_REVOKED"],["S16","Signer's certificate expired","notice","expired","CERT_EXPIRED"],["S18","Signature file is not JSON","notice","notjson","MALFORMED_SIGNATURE"],["S19","Truncated signature file","notice","truncated","MALFORMED_SIGNATURE"]]};
+const enc = new TextEncoder(), dec = new TextDecoder("utf-8", {fatal:true});
+const subtle = crypto.subtle;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- encodings (must match the Python tool byte for byte) ---------- */
+function canonical(v){
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+  return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+}
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
+const sha256hex = async bytes => hex(await subtle.digest("SHA-256", bytes));
+function b64e(buf){ let s=""; const u=new Uint8Array(buf); for (let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode(...u.subarray(i,i+0x8000)); return btoa(s); }
+function b64dStrict(s){
+  if (typeof s !== "string") throw new Error("base64 field must be a string");
+  if (s.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error("invalid base64");
+  const bin = atob(s); const u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u;
+}
+const pemToDer = pem => b64dStrict(pem.replace(/-----[^-]+-----/g,"").replace(/\s+/g,""));
+const derToPem = der => "-----BEGIN PUBLIC KEY-----\n" + b64e(der).match(/.{1,64}/g).join("\n") + "\n-----END PUBLIC KEY-----\n";
+const isoNow = () => new Date().toISOString().replace(/\.\d{3}Z$/,"Z");
+const parseIso = s => { if (typeof s!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(s)) throw new Error("bad timestamp"); return new Date(s); };
+const PSS = {name:"RSA-PSS", saltLength:32};
+const ALG = "RSA-PSS-SHA256", FORMAT = "DSCV-SIG/1";
+
+const keyCache = new Map();
+async function importPem(pem){
+  if (keyCache.has(pem)) return keyCache.get(pem);
+  const der = pemToDer(pem);
+  const key = await subtle.importKey("spki", der, {name:"RSA-PSS", hash:"SHA-256"}, true, ["verify"]);
+  const kid = (await sha256hex(der)).slice(0,16);
+  const out = {key, kid, bits:key.algorithm.modulusLength};
+  keyCache.set(pem, out); return out;
+}
+const tbs = obj => { const o = {...obj}; delete o.signature_b64; return enc.encode(canonical(o)); };
+async function pssVerify(key, data, sig){ try { return await subtle.verify(PSS, key, sig, data); } catch { return false; } }
+async function certSigOk(cert, issuerPem){ try { const k = await importPem(issuerPem); return await pssVerify(k.key, tbs(cert), b64dStrict(cert.signature_b64)); } catch { return false; } }
+
+/* ---------- trust store (classroom model, mirrors dsigcert/trust.py) ---------- */
+class TrustStore{
+  constructor(){ this.anchors = new Map(); this.certs = new Map(); this.crls = new Map(); }
+  static fromData(d){ const t = new TrustStore(); d.anchors.forEach(c=>t.anchors.set(c.subject_key_id,c)); d.certs.forEach(c=>t.certs.set(c.subject_key_id,c)); d.crls.forEach(c=>t.crls.set(c.issuer_key_id,c)); return t; }
+  lookup(kid){ return this.certs.get(kid) || this.anchors.get(kid); }
+  async revocation(cert, issuer, at){
+    const crl = this.crls.get(cert.issuer_key_id);
+    if (!crl) return [null, "no CRL available from issuer"];
+    if (!(await certSigOk(crl, issuer.subject_public_key_pem))) return [null, "CRL signature invalid, CRL ignored"];
+    if (!issuer.key_usage.includes("crl-signing")) return [null, "issuer not authorised to sign CRLs"];
+    for (const e of crl.revoked || []) if (e.serial === cert.serial && parseIso(e.revoked_at) <= at) return [true, `revoked at ${e.revoked_at} (${e.reason || "unspecified"})`];
+    if (parseIso(crl.next_update) < at) return [null, "CRL is out of date"];
+    return [false, "not revoked"];
+  }
+  async validate(ee, usage="document-signing", at=new Date()){
+    const R = (ok, code, message, chain) => ({ok, code, message, chain});
+    try { await checkCertStructure(ee); } catch(e){ return R(false,"CERT_MALFORMED",e.message,[]); }
+    if (!ee.key_usage.includes(usage)) return R(false,"CERT_WRONG_USAGE",`certificate is not authorised for '${usage}'`,[ee]);
+    const chain = [ee]; let cert = ee;
+    for (let depth=0; depth<4; depth++){
+      if (!(parseIso(cert.not_before) <= at && at <= parseIso(cert.not_after)))
+        return R(false,"CERT_EXPIRED",`certificate ${cert.serial} (${cert.subject.common_name}) is outside its validity period ${cert.not_before.slice(0,10)} to ${cert.not_after.slice(0,10)}`,chain);
+      const anchor = this.anchors.get(cert.subject_key_id);
+      if (anchor && canonical(anchor) === canonical(cert))
+        return R(true,"CHAIN_OK","chain verified up to pinned root: " + chain.slice().reverse().map(c=>c.subject.common_name).join(" ← "),chain);
+      const issuer = this.lookup(cert.issuer_key_id);
+      if (!issuer) return R(false,"CHAIN_UNTRUSTED","issuer certificate not found in the trusted directory",chain);
+      if (issuer.subject_key_id === cert.subject_key_id) return R(false,"CHAIN_UNTRUSTED","self-signed certificate that is not a pinned trust anchor",chain);
+      if (!issuer.is_ca || !issuer.key_usage.includes("cert-signing")) return R(false,"CHAIN_INVALID","issuer is not a CA allowed to sign certificates",chain);
+      if (!(await certSigOk(cert, issuer.subject_public_key_pem))) return R(false,"CERT_SIGNATURE_INVALID",`certificate ${cert.serial} has an invalid issuer signature (forged or modified certificate)`,chain);
+      const [rev, info] = await this.revocation(cert, issuer, at);
+      if (rev) return R(false,"CERT_REVOKED",`certificate ${cert.serial} ${info}`,chain);
+      if (rev === null) return R(false,"REVOCATION_UNKNOWN",`revocation status of ${cert.serial} unknown: ${info}`,chain);
+      chain.push(issuer); cert = issuer;
+    }
+    return R(false,"CHAIN_TOO_LONG","certificate chain too long",chain);
+  }
+}
+async function checkCertStructure(c){
+  if (!c || typeof c !== "object" || c.cert_type !== "classroom-certificate") throw new Error("not a classroom certificate record");
+  for (const f of ["serial","subject","subject_key_id","subject_public_key_pem","issuer_key_id","not_before","not_after","key_usage","signature_algorithm","signature_b64"])
+    if (!(f in c)) throw new Error(`certificate missing field '${f}'`);
+  if (c.signature_algorithm !== ALG) throw new Error("unsupported certificate signature algorithm");
+  const k = await importPem(c.subject_public_key_pem);
+  if (k.kid !== c.subject_key_id) throw new Error("certificate subject_key_id does not match its public key");
+}
+
+/* ---------- verifier (mirrors dsigcert/verifier.py) ---------- */
+function parseContainer(raw){
+  if (raw instanceof Uint8Array){
+    if (raw.length === 0) throw new Error("signature file is empty");
+    if (raw.length > 200000) throw new Error("signature file is too large");
+    try { raw = dec.decode(raw); } catch { throw new Error("signature file is not UTF-8 text"); }
+  }
+  let c = raw;
+  if (typeof raw === "string"){ try { c = JSON.parse(raw); } catch { throw new Error("signature file is not valid JSON"); } }
+  if (!c || typeof c !== "object" || Array.isArray(c)) throw new Error("signature container must be a JSON object");
+  const a = c.signed_attributes;
+  if (!a || typeof a !== "object") throw new Error("missing 'signed_attributes'");
+  if (!("signature_b64" in c)) throw new Error("missing 'signature_b64'");
+  if (a.format !== FORMAT) throw new Error(`unsupported container format ${JSON.stringify(a.format)}`);
+  if (a.algorithm !== ALG) throw new Error(`unsupported algorithm ${JSON.stringify(a.algorithm)}`);
+  const d = a.document;
+  if (!d || typeof d.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(d.sha256) || !Number.isInteger(d.size)) throw new Error("document section missing or malformed");
+  if (!a.signer || typeof a.signer.key_id !== "string" || !/^[0-9a-f]{16}$/.test(a.signer.key_id)) throw new Error("signer section missing or malformed");
+  try { parseIso(a.signed_at_utc); } catch { throw new Error("signed_at_utc missing or malformed"); }
+  let sig; try { sig = b64dStrict(c.signature_b64); } catch(e){ throw new Error(`signature is not valid base64`); }
+  if (sig.length === 0) throw new Error("signature is empty");
+  return {...c, _sig:sig};
+}
+function newReport(){ return {valid:false, code:"NOT_CHECKED", message:"", signatureValid:false, hashMatches:false, trustCode:"NOT_CHECKED", signer:null, document:null, checks:[], curHash:null}; }
+async function mathChecks(r, doc, c, pk){
+  const a = c.signed_attributes;
+  r.curHash = await sha256hex(doc);
+  r.hashMatches = r.curHash === a.document.sha256 && doc.length === a.document.size;
+  r.checks.push(["Document SHA-256 matches signed hash", r.hashMatches, r.hashMatches ? "" : `signed ${a.document.sha256.slice(0,16)}…, actual ${r.curHash.slice(0,16)}…`]);
+  const kidOk = pk.kid === a.signer.key_id;
+  r.checks.push(["Verification key id matches signer key id", kidOk, kidOk ? "" : `signature names ${a.signer.key_id}, key supplied is ${pk.kid}`]);
+  const want = Math.ceil(pk.bits/8);
+  if (c._sig.length !== want){ r.signatureValid = false; r.checks.push(["RSA-PSS signature verifies", false, `signature length ${c._sig.length} bytes, expected ${want}`]); }
+  else { r.signatureValid = await pssVerify(pk.key, enc.encode(canonical(a)), c._sig); r.checks.push(["RSA-PSS signature verifies", r.signatureValid, ""]); }
+  if (!r.signatureValid){ r.code = kidOk ? "SIGNATURE_INVALID" : "WRONG_KEY"; r.message = kidOk ? "the signature or the signed attributes were altered, or forged" : "the signature does not verify with the supplied public key"; return false; }
+  if (!r.hashMatches){ r.code = "DOCUMENT_MODIFIED"; r.message = "the document bytes differ from the document that was signed"; return false; }
+  return true;
+}
+function start(doc, raw){
+  const r = newReport(); let c;
+  try { c = parseContainer(raw); r.checks.push(["Signature container well-formed", true, ""]); }
+  catch(e){ r.checks.push(["Signature container well-formed", false, e.message]); r.code = "MALFORMED_SIGNATURE"; r.message = e.message; return [r, null]; }
+  r.signer = c.signed_attributes.signer; r.document = c.signed_attributes.document; return [r, c];
+}
+async function verifyWithKey(doc, raw, pem, label){
+  const [r, c] = start(doc, raw); if (!c) return r;
+  const pk = await importPem(pem);
+  if (await mathChecks(r, doc, c, pk)){ r.valid = true; r.code = "VALID_MATH_ONLY"; r.trustCode = "NOT_CHECKED";
+    r.message = `the signature is mathematically valid for ${label}. Key ownership was not checked, so this says nothing about who the signer is.`; }
+  return r;
+}
+async function verifyWithStore(doc, raw, store, at=new Date()){
+  const [r, c] = start(doc, raw); if (!c) return r;
+  const kid = c.signed_attributes.signer.key_id;
+  let cert = store.certs.get(kid), source = "trusted directory";
+  if (!cert && c.certificate && typeof c.certificate === "object"){ cert = c.certificate; source = "embedded in signature, checked against pinned root"; }
+  if (!cert || cert.subject_key_id !== kid){ r.checks.push(["Signer certificate found", false, `no certificate for key id ${kid}`]);
+    r.code = r.trustCode = "UNKNOWN_SIGNER"; r.message = "the signer's key is not enrolled in the trusted directory"; return r; }
+  r.checks.push(["Signer certificate found", true, source]);
+  let pk; try { pk = await importPem(cert.subject_public_key_pem); } catch(e){ r.checks.push(["Certificate public key loads", false, e.message]); r.code = r.trustCode = "CERT_MALFORMED"; r.message = e.message; return r; }
+  if (!(await mathChecks(r, doc, c, pk))) return r;
+  const ser = c.signed_attributes.signer.certificate_serial;
+  if (ser && ser !== cert.serial){ r.checks.push(["Certificate serial matches signed attributes", false, `signed ${ser}, found ${cert.serial}`]); r.code = r.trustCode = "CERT_MISMATCH"; r.message = "the certificate does not match the one named at signing time"; return r; }
+  const ch = await store.validate(cert, "document-signing", at);
+  r.checks.push(["Certificate chain, validity, revocation", ch.ok, ch.message]); r.trustCode = ch.code;
+  if (!ch.ok){ r.code = ch.code; r.message = ch.message; return r; }
+  r.valid = true; r.code = "VALID"; const s = cert.subject;
+  r.message = `signed by ${s.common_name} (${s.role}, ${s.organization}). ${ch.message[0].toUpperCase() + ch.message.slice(1)}.`;
+  return r;
+}
+
+/* ---------- verdict rendering ---------- */
+const NO_CHECK_ROWS = ["Signature container well-formed","Signer certificate found","Document SHA-256 matches signed hash","Verification key id matches signer key id","RSA-PSS signature verifies","Certificate chain, validity, revocation"];
+const reports = {};
+function renderVerdict(el, r, idleText){
+  if (!r){ delete reports[el.id]; el.innerHTML = `<div class="verdict"><div><span class="stamp idle">Waiting</span></div><div class="stack"><p class="note">${esc(idleText)}</p></div></div>`; return; }
+  reports[el.id] = r;
+  const warn = r.code === "VALID_MATH_ONLY";
+  const cls = warn ? "warn" : r.valid ? "ok" : "bad";
+  const stamp = warn ? "Math OK" : r.valid ? "Valid" : "Invalid";
+  const rows = r.checks.map(([n,p,d]) => `<tr><td><span class="pill ${p?"ok":"bad"}">${p?"PASS":"FAIL"}</span></td><td>${esc(n)}${d?`<div class="note">${esc(d)}</div>`:""}</td></tr>`).join("")
+    + (warn ? `<tr><td><span class="pill warn">SKIP</span></td><td>Certificate chain, validity, revocation<div class="note">Not checked in this mode, so identity is unknown</div></td></tr>` : "");
+  const signer = r.signer ? `<dl class="kv"><dt>Signer claimed</dt><dd>${esc(r.signer.common_name||"(none)")}${r.signer.role?` · ${esc(r.signer.role)}`:""}</dd><dt>Key id</dt><dd class="mono">${esc(r.signer.key_id)}</dd>${r.document?`<dt>Document</dt><dd>${esc(r.document.filename)} · version ${esc(r.document.version)} · ${r.document.size} bytes</dd>`:""}</dl>` : "";
+  el.innerHTML = `<div class="verdict"><div><span class="stamp ${cls} pop">${stamp}</span></div>
+    <div class="stack"><div><span class="code ${cls}">${esc(r.code)}</span></div><p>${esc(r.message.charAt(0).toUpperCase()+r.message.slice(1))}</p>${signer}
+    <table class="checks">${rows}</table>
+    <p class="note">Maths: signature ${r.signatureValid?"verifies":"does not verify"}, document hash ${r.hashMatches?"matches":"does not match"}. Trust: ${esc(r.trustCode)}.</p>
+    <div class="row"><button type="button" data-report="${esc(el.id)}">Copy report</button><span class="note" role="status"></span></div></div></div>`;
+}
+function reportText(r, ctx){
+  const L = ["SIGNATURE VERIFICATION REPORT", "Generated: " + isoNow() + " (browser, WebCrypto RSA-PSS with SHA-256)"];
+  if (ctx) L.push("Context: " + ctx);
+  L.push("Verdict: " + (r.code === "VALID_MATH_ONLY" ? "MATH OK, IDENTITY NOT CHECKED" : r.valid ? "VALID" : "INVALID") + " (" + r.code + ")");
+  L.push("Reason: " + r.message);
+  if (r.document){ L.push("Document: " + r.document.filename + ", version " + r.document.version + ", " + r.document.size + " bytes"); L.push("Signed SHA-256: " + r.document.sha256); }
+  if (r.curHash) L.push("Actual SHA-256: " + r.curHash);
+  if (r.signer) L.push("Signer claimed: " + (r.signer.common_name || "(none)") + ", key id " + r.signer.key_id);
+  L.push("", "Checks:");
+  r.checks.forEach(([n,p,d]) => L.push((p ? "  PASS  " : "  FAIL  ") + n + (d ? " (" + d + ")" : "")));
+  L.push("", "Maths: signature " + (r.signatureValid ? "verifies" : "does not verify") + ", hash " + (r.hashMatches ? "matches" : "does not match") + ". Trust: " + r.trustCode + ".");
+  return L.join("\n");
+}
+async function copyText(text, note){
+  try { await navigator.clipboard.writeText(text); note.textContent = "Copied."; }
+  catch {
+    const host = note.parentElement; let ta = host.nextElementSibling && host.nextElementSibling.matches("textarea.report") ? host.nextElementSibling : null;
+    if (!ta){ ta = document.createElement("textarea"); ta.className = "in report"; ta.readOnly = true; ta.rows = 8; ta.setAttribute("aria-label", "Report text"); host.after(ta); }
+    ta.value = text; ta.focus(); ta.select(); note.textContent = "Select the text below and copy it.";
+  }
+  setTimeout(() => { if (note.textContent === "Copied.") note.textContent = ""; }, 2500);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-report]"); if (!b) return;
+  const id = b.dataset.report, r = reports[id]; if (!r) return;
+  const ctx = id === "labVerdict"
+    ? "Sign and tamper lab, verifying with: " + $("verifyWith").selectedOptions[0].text
+    : "Verify files tab, " + (files.doc ? files.doc.name : "?") + " with " + (files.sig ? files.sig.name : "?") + ", directory: " + $("vStore").selectedOptions[0].text;
+  copyText(reportText(r, ctx), b.nextElementSibling);
+});
+
+/* ============================ LAB ============================ */
+const ORIGINAL_DOC = `DEMO UNIVERSITY - OFFICE OF THE CONTROLLER OF EXAMINATIONS
+SAMPLE DOCUMENT FOR CLASSROOM TESTING - NOT A REAL NOTICE
+
+Notice No. EX-2026-114
+
+The final examination of MATH-4712 (Introduction to Cryptography)
+will be held on 15 December 2026 at 09:00 in Examination Hall B.
+Students must bring their university ID card.
+
+Controller of Examinations
+`;
+const lab = {ready:false, ids:{}, store:null, container:null, issuing:null, flip:false, relabel:false, revoked:false};
+async function genKey(){ return subtle.generateKey({name:"RSA-PSS", modulusLength:2048, publicExponent:new Uint8Array([1,0,1]), hash:"SHA-256"}, true, ["sign","verify"]); }
+async function pemOf(kp){ return derToPem(await subtle.exportKey("spki", kp.publicKey)); }
+async function signObj(priv, obj){ const o = {...obj}; o.signature_b64 = b64e(await subtle.sign(PSS, priv, tbs(o))); return o; }
+const serial = () => hex(crypto.getRandomValues(new Uint8Array(8)));
+async function makeCert(subject, subjPem, issuerCert, issuerPriv, isCa, usage, days){
+  const k = await importPem(subjPem); const nb = new Date(); const na = new Date(nb.getTime() + days*864e5);
+  const iso = d => d.toISOString().replace(/\.\d{3}Z$/,"Z");
+  return signObj(issuerPriv, {cert_type:"classroom-certificate", version:1, serial:serial(), subject, subject_key_id:k.kid,
+    subject_public_key_pem:subjPem, issuer: issuerCert ? issuerCert.subject : subject, issuer_key_id: issuerCert ? issuerCert.subject_key_id : k.kid,
+    not_before:iso(nb), not_after:iso(na), is_ca:isCa, key_usage:usage, signature_algorithm:ALG, notice:"CLASSROOM TRUST MODEL - generated in this browser"});
+}
+async function makeCrl(cert, priv, revoked){
+  const now = new Date(); const iso = d => d.toISOString().replace(/\.\d{3}Z$/,"Z");
+  return signObj(priv, {crl_type:"classroom-crl", issuer:cert.subject, issuer_key_id:cert.subject_key_id, this_update:iso(now),
+    next_update:iso(new Date(now.getTime()+365*864e5)), revoked, signature_algorithm:ALG});
+}
+async function setupLab(){
+  const org = "Demo University (browser lab)";
+  const [rootK, intK, coeK, regK, impK] = await Promise.all([genKey(), genKey(), genKey(), genKey(), genKey()]);
+  const root = await makeCert({common_name:"Lab Root CA", organization:org, role:"Root CA"}, await pemOf(rootK), null, rootK.privateKey, true, ["cert-signing","crl-signing"], 3650);
+  const inter = await makeCert({common_name:"Examinations Office CA", organization:org, role:"Issuing CA"}, await pemOf(intK), root, rootK.privateKey, true, ["cert-signing","crl-signing"], 1825);
+  const coePem = await pemOf(coeK), regPem = await pemOf(regK), impPem = await pemOf(impK);
+  const coeC = await makeCert({common_name:"Controller of Examinations", organization:org, role:"Controller of Examinations"}, coePem, inter, intK.privateKey, false, ["document-signing"], 365);
+  const regC = await makeCert({common_name:"Registrar", organization:org, role:"Registrar"}, regPem, inter, intK.privateKey, false, ["document-signing"], 365);
+  const store = new TrustStore();
+  store.anchors.set(root.subject_key_id, root); store.certs.set(inter.subject_key_id, inter);
+  store.certs.set(coeC.subject_key_id, coeC); store.certs.set(regC.subject_key_id, regC);
+  store.crls.set(root.subject_key_id, await makeCrl(root, rootK.privateKey, []));
+  store.crls.set(inter.subject_key_id, await makeCrl(inter, intK.privateKey, []));
+  lab.store = store; lab.issuing = {cert:inter, priv:intK.privateKey};
+  lab.ids = {
+    coe:{kp:coeK, pem:coePem, cert:coeC, name:"Controller of Examinations", role:"Controller of Examinations"},
+    reg:{kp:regK, pem:regPem, cert:regC, name:"Registrar", role:"Registrar"},
+    imp:{kp:impK, pem:impPem, cert:null, name:"Controller of Examinations", role:"Controller of Examinations"}};
+  lab.ready = true;
+}
+async function labSign(){
+  const id = lab.ids[$("signer").value]; const doc = enc.encode($("docText").value);
+  const kid = (await importPem(id.pem)).kid;
+  const attrs = {format:FORMAT, algorithm:ALG,
+    document:{filename:"exam_notice.txt", size:doc.length, sha256:await sha256hex(doc), version:$("ver").value || "v1"},
+    signer:{key_id:kid, common_name:id.name, role:id.role, certificate_serial:id.cert ? id.cert.serial : null},
+    signed_at_utc:isoNow()};
+  const sig = await subtle.sign(PSS, id.kp.privateKey, enc.encode(canonical(attrs)));
+  lab.container = {signed_attributes:attrs, signature_b64:b64e(sig)}; if (id.cert) lab.container.certificate = id.cert;
+  lab.signerKey = $("signer").value;
+  lab.flip = lab.relabel = false; setPressed("atkFlip", false); setPressed("atkVer", false);
+  if (lab.revoked) await setRevoked(false);
+  ["atkFlip","atkVer","atkRevoke","copyBtn","saveSigBtn","saveDocBtn","toVerifyBtn"].forEach(b => $(b).disabled = false);
+  $("atkRevoke").disabled = !id.cert;
+  showSigned(); labVerify();
+}
+function currentContainer(){
+  if (!lab.container) return null;
+  const c = JSON.parse(JSON.stringify(lab.container));
+  if (lab.relabel) c.signed_attributes.document.version = "FINAL-v9";
+  if (lab.flip){ const u = b64dStrict(c.signature_b64); u[10] ^= 0x01; c.signature_b64 = b64e(u); }
+  return c;
+}
+function showSigned(){
+  const c = currentContainer();
+  $("attrs").textContent = JSON.stringify(c.signed_attributes, null, 2);
+  $("sigB64").textContent = c.signature_b64;
+  $("sigHash").textContent = lab.container.signed_attributes.document.sha256; $("sigHash").style.color = "";
+}
+function hashDiffHtml(cur, signed){
+  if (!signed) return esc(cur);
+  let out = ""; for (let i=0;i<cur.length;i++) out += cur[i] === signed[i] ? cur[i] : `<span class="d">${cur[i]}</span>`; return out;
+}
+function bitDiff(a, b){
+  let n = 0, cells = "";
+  for (let i = 0; i < 64; i++){ const x = parseInt(a[i], 16) ^ parseInt(b[i], 16); for (let k = 3; k >= 0; k--){ const on = (x >> k) & 1; n += on; cells += `<i class="${on ? "x" : ""}"></i>`; } }
+  return {n, cells};
+}
+let labTimer = null;
+async function updateHash(){
+  const h = await sha256hex(enc.encode($("docText").value));
+  const signedHash = lab.container && lab.container.signed_attributes.document.sha256;
+  $("curHash").innerHTML = hashDiffHtml(h, signedHash);
+  const av = $("avalanche");
+  if (!signedHash){ av.innerHTML = ""; }
+  else {
+    const {n, cells} = bitDiff(h, signedHash);
+    av.innerHTML = n === 0
+      ? `<p class="note">All 256 bits match the signed hash.</p>`
+      : `<div class="label">Avalanche: ${n} of 256 bits changed (${(n / 2.56).toFixed(1)}%)</div><div class="bitgrid" role="img" aria-label="Grid of 256 bits, ${n} differ from the signed hash">${cells}</div><p class="note">Even one changed character flips about half the bits, near 128. Each red square is a bit that differs.</p>`;
+  }
+}
+async function labVerify(){
+  await updateHash();
+  if (!lab.container){ renderVerdict($("labVerdict"), null, "Sign the document first. Then edit the text, use the attack buttons, or switch the verification key, and the verdict updates instantly."); return; }
+  const doc = enc.encode($("docText").value), c = currentContainer(), mode = $("verifyWith").value;
+  let r;
+  if (mode === "trust") r = await verifyWithStore(doc, JSON.stringify(c), lab.store);
+  else if (mode === "own") r = await verifyWithKey(doc, JSON.stringify(c), lab.ids[lab.signerKey].pem, "the key that made it");
+  else { const other = lab.signerKey === "reg" ? "coe" : "reg"; r = await verifyWithKey(doc, JSON.stringify(c), lab.ids[other].pem, "the " + lab.ids[other].name + "'s key"); }
+  renderVerdict($("labVerdict"), r); explainWhy(r); tourSeen.add(r.code); renderTour();
+}
+function setPressed(id, v){ $(id).setAttribute("aria-pressed", v ? "true" : "false"); }
+async function setRevoked(v){
+  lab.revoked = v; setPressed("atkRevoke", v);
+  const id = lab.signerKey && lab.ids[lab.signerKey];
+  const entries = v && id && id.cert ? [{serial:id.cert.serial, reason:"keyCompromise", revoked_at:new Date(Date.now()-1000).toISOString().replace(/\.\d{3}Z$/,"Z")}] : [];
+  lab.store.crls.set(lab.issuing.cert.subject_key_id, await makeCrl(lab.issuing.cert, lab.issuing.priv, entries));
+}
+function initLab(){
+  $("docText").value = ORIGINAL_DOC;
+  $("docText").addEventListener("input", () => { clearTimeout(labTimer); labTimer = setTimeout(labVerify, 120);
+    setPressed("atkEdit", !$("docText").value.includes("at 09:00") && $("docText").value.includes("at 08:00")); });
+  $("atkEdit").addEventListener("click", () => { const t = $("docText").value;
+    if (t.includes("at 09:00")){ $("docText").value = t.replace("at 09:00","at 08:00"); setPressed("atkEdit", true); }
+    else { $("docText").value = t.replace("at 08:00","at 09:00"); setPressed("atkEdit", false); } labVerify(); });
+  $("resetDoc").addEventListener("click", () => { $("docText").value = ORIGINAL_DOC; setPressed("atkEdit", false); labVerify(); });
+  $("signBtn").addEventListener("click", labSign);
+  $("atkFlip").addEventListener("click", () => { lab.flip = !lab.flip; setPressed("atkFlip", lab.flip); showSigned(); labVerify(); });
+  $("atkVer").addEventListener("click", () => { lab.relabel = !lab.relabel; setPressed("atkVer", lab.relabel); showSigned(); labVerify(); });
+  $("atkRevoke").addEventListener("click", async () => { await setRevoked(!lab.revoked); labVerify(); });
+  $("verifyWith").addEventListener("change", labVerify);
+  renderTour();
+  $("saveSigBtn").addEventListener("click", () => saveLabFile("exam_notice.txt.sig.json", () => JSON.stringify(currentContainer(), null, 2)));
+  $("saveDocBtn").addEventListener("click", () => saveLabFile("exam_notice.txt", () => $("docText").value));
+  $("toVerifyBtn").addEventListener("click", sendLabToVerify);
+  (async () => {
+    try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch { dl = null; }
+    if (dl){ $("saveSigBtn").hidden = false; $("saveDocBtn").hidden = false; }
+  })();
+  $("copyBtn").addEventListener("click", async () => {
+    const text = JSON.stringify(currentContainer(), null, 2);
+    try { await navigator.clipboard.writeText(text); $("copyNote").textContent = "Copied."; }
+    catch { $("attrs").textContent = text; const s = window.getSelection(), rg = document.createRange(); rg.selectNodeContents($("attrs")); s.removeAllRanges(); s.addRange(rg); $("copyNote").textContent = "Selected below. Press Ctrl+C."; }
+    setTimeout(() => $("copyNote").textContent = "", 2500);
+  });
+  labVerify();
+  setupLab().then(() => {
+    $("keyDot").classList.add("ready"); $("keyStatusText").textContent = "Keys ready: classroom CA and 3 signers (RSA 2048)";
+    const lo = $("vStore").querySelector('option[value="lab"]'); lo.disabled = false; lo.textContent = "This browser's lab PKI (fresh keys from this page load)";
+    $("signBtn").disabled = false;
+  }).catch(e => { $("keyStatusText").textContent = "This browser could not generate keys: " + e.message; });
+}
+
+/* ============================ VERIFY FILES ============================ */
+const sampleStore = TrustStore.fromData(DATA.store);
+const files = {doc:null, sig:null};
+let activeScen = null, vTok = 0, treeTok = 0, lastTreeStore = null, dl = null;
+const b64bytes = s => b64dStrict(s);
+
+/* browser-only extra scenarios, built from the sample files */
+(function addExtras(){
+  const bad = JSON.parse(DATA.sigs.notice[1]);
+  bad.signed_attributes.algorithm = "RSA-PKCS1-SHA1";
+  DATA.sigs.emptyfile = ["empty.sig.json", ""];
+  DATA.sigs.weakalg = ["exam_notice.txt.WEAK-ALGORITHM.sig.json", JSON.stringify(bad, null, 2)];
+  DATA.scenarios.push(
+    ["X01","Genuine signature copied onto a different document","transcript","notice","DOCUMENT_MODIFIED"],
+    ["X02","Signature file is empty","notice","emptyfile","MALFORMED_SIGNATURE"],
+    ["X03","Signature claims a weaker algorithm","notice","weakalg","MALFORMED_SIGNATURE"]);
+})();
+
+function currentStore(){ return $("vStore").value === "lab" && lab.store ? lab.store : sampleStore; }
+function setPressedScen(id){ document.querySelectorAll(".scen button").forEach(x => setPressed(x.id, x.id === id)); }
+function showNames(){
+  $("fDocName").textContent = files.doc ? files.doc.label : "No file chosen";
+  $("fSigName").textContent = files.sig ? files.sig.label : "No file chosen";
+  $("dropDoc").classList.toggle("has", !!files.doc); $("dropSig").classList.toggle("has", !!files.sig);
+}
+async function verifyFiles(){
+  const el = $("fileVerdict"), why = $("fileWhy"), tok = ++vTok;
+  if (!files.doc || !files.sig){
+    renderVerdict(el, null, files.doc || files.sig ? "Now choose the other file. Verification needs both the document and its signature." : "Choose a document and its .sig.json, or load a sample scenario.");
+    why.innerHTML = ""; return;
+  }
+  if (lastTreeStore !== currentStore()) renderTree();
+  let r;
+  try { r = await verifyWithStore(files.doc.bytes, files.sig.bytes, currentStore()); }
+  catch(e){ r = newReport(); r.code = "MALFORMED_SIGNATURE"; r.message = "verification could not run: " + e.message; r.checks.push(["Verification ran without error", false, e.message]); }
+  if (tok !== vTok) return;
+  renderVerdict(el, r);
+  let extra = whyHtml(r);
+  if (activeScen){ const ok = r.code === activeScen.expect;
+    extra += `<p class="note" style="margin-top:8px"><span class="pill ${ok ? "ok" : "bad"}">${ok ? "AS EXPECTED" : "UNEXPECTED"}</span> Scenario ${esc(activeScen.id)} should end with <code>${esc(activeScen.expect)}</code>.</p>`; }
+  why.innerHTML = extra;
+}
+function readInto(f, slot){
+  return new Promise(res => {
+    const nameEl = $(slot === "doc" ? "fDocName" : "fSigName");
+    if (f.size > 50 * 1024 * 1024){ nameEl.textContent = "File too large (limit 50 MB)"; res(); return; }
+    const fr = new FileReader();
+    fr.onload = () => { files[slot] = {name:f.name, label:`${f.name} · ${f.size.toLocaleString()} bytes`, bytes:new Uint8Array(fr.result)}; activeScen = null; setPressedScen(""); showNames(); res(); };
+    fr.onerror = () => { nameEl.textContent = "Could not read that file"; res(); };
+    fr.readAsArrayBuffer(f);
+  });
+}
+async function takeFiles(list, forcedSlot){
+  const arr = [...list].slice(0, 2); if (!arr.length) return;
+  if (arr.length === 1 && forcedSlot) await readInto(arr[0], forcedSlot);
+  else for (const f of arr) await readInto(f, /\.sig\.json$/i.test(f.name) ? "sig" : "doc");
+  verifyFiles();
+}
+function wireDrop(zoneId, inputId, slot){
+  const z = $(zoneId), inp = $(inputId);
+  inp.addEventListener("change", () => { if (inp.files[0]) takeFiles([inp.files[0]], slot); });
+  ["dragenter","dragover"].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.add("over"); }));
+  z.addEventListener("dragleave", e => { if (!z.contains(e.relatedTarget)) z.classList.remove("over"); });
+  z.addEventListener("drop", e => { e.preventDefault(); z.classList.remove("over"); const l = e.dataTransfer && e.dataTransfer.files; if (l && l.length) takeFiles(l, l.length === 1 ? slot : undefined); });
+}
+function loadScenario(id){
+  const sc = DATA.scenarios.find(s => s[0] === id); if (!sc) return;
+  const [sid, , d, s, expect] = sc, [dn, db] = DATA.docs[d], [sn, sb] = DATA.sigs[s];
+  files.doc = {name:dn, label:"sample: " + dn, bytes:b64bytes(db)}; files.sig = {name:sn, label:"sample: " + sn, bytes:enc.encode(sb)};
+  activeScen = {id:sid, expect}; $("fDoc").value = ""; $("fSig").value = ""; $("vStore").value = "sample";
+  setPressedScen("sc-" + sid); showNames(); verifyFiles();
+}
+function sendLabToVerify(){
+  const c = currentContainer(); if (!c) return;
+  files.doc = {name:"exam_notice.txt", label:"from the lab: exam_notice.txt", bytes:enc.encode($("docText").value)};
+  files.sig = {name:"exam_notice.txt.sig.json", label:"from the lab: exam_notice.txt.sig.json", bytes:enc.encode(JSON.stringify(c, null, 2))};
+  activeScen = null; setPressedScen(""); $("fDoc").value = ""; $("fSig").value = ""; $("vStore").value = "lab";
+  showNames(); location.hash = "verify"; verifyFiles();
+}
+async function saveLabFile(name, get){
+  const note = $("copyNote"); if (!dl) return;
+  try { const text = get(); await dl.save({filename:name, data:enc.encode(text)}); note.textContent = "Saved " + name + "."; }
+  catch(e){ note.textContent = e && e.code === "declined" ? "Save cancelled." : "This view cannot save files. Use Copy .sig.json instead."; }
+  setTimeout(() => { note.textContent = ""; }, 3000);
+}
+function initVerify(){
+  wireDrop("dropDoc", "fDoc", "doc"); wireDrop("dropSig", "fSig", "sig");
+  const list = $("scenList");
+  DATA.scenarios.forEach(([id, label, d, s, expect]) => {
+    const b = document.createElement("button"); b.type = "button"; b.id = "sc-" + id; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `<span class="id">${id}</span><span>${esc(label)}<span class="exp">expect ${expect}</span></span>`;
+    b.addEventListener("click", () => loadScenario(id));
+    list.appendChild(b);
+  });
+  $("vStore").addEventListener("change", () => { renderTree(); verifyFiles(); });
+  showNames(); verifyFiles(); renderTree();
+}
+async function renderTree(){
+  const store = currentStore(), tok = ++treeTok; lastTreeStore = store;
+  const all = [...store.anchors.values(), ...store.certs.values()];
+  const root = [...store.anchors.values()][0];
+  const inter = all.find(c => c.is_ca && c.subject_key_id !== root.subject_key_id);
+  const leaves = all.filter(c => !c.is_ca);
+  const row = async (c, lvl) => { const st = await store.validate(c, c.is_ca ? "cert-signing" : "document-signing");
+    return `<div class="node l${lvl}"><div><div class="nm">${esc(c.subject.common_name)}</div><div class="sub">${esc(c.subject.role)} · valid ${c.not_before.slice(0,10)} to ${c.not_after.slice(0,10)} · serial <span class="mono">${c.serial}</span></div></div><span class="pill ${st.ok?"ok":"bad"}">${st.code}</span></div>`; };
+  let html = await row(root, 0) + (inter ? await row(inter, 1) : "");
+  for (const l of leaves) html += await row(l, 2);
+  if (tok !== treeTok) return;
+  $("tree").innerHTML = html;
+  $("treeNote").textContent = store === sampleStore
+    ? "Pinned root and certificates of the sample PKI from the Python project (samples/pki/trust). Status is computed live in this browser."
+    : "Root and certificates generated in this browser for the lab. Status is computed live, and includes any revocation you made in the lab.";
+}
+
+/* ---------- attack matrix ---------- */
+const STAGE = {MALFORMED_SIGNATURE:"Container format", UNKNOWN_SIGNER:"Signer lookup", SIGNATURE_INVALID:"Signature maths", WRONG_KEY:"Signature maths",
+  DOCUMENT_MODIFIED:"Document hash", CERT_MISMATCH:"Certificate match", CERT_SIGNATURE_INVALID:"Certificate chain", CHAIN_UNTRUSTED:"Certificate chain",
+  CHAIN_INVALID:"Certificate chain", CERT_EXPIRED:"Certificate dates", CERT_WRONG_USAGE:"Certificate usage", CERT_REVOKED:"Revocation list",
+  REVOCATION_UNKNOWN:"Revocation list", VALID:"Passed every check"};
+let matrixRows = [];
+async function runMatrix(){
+  const score = $("matrixScore"); score.textContent = "Running…";
+  const rows = [];
+  for (const [id, label, d, s, expect] of DATA.scenarios){
+    let got;
+    try { got = (await verifyWithStore(b64bytes(DATA.docs[d][1]), enc.encode(DATA.sigs[s][1]), sampleStore)).code; } catch { got = "ERROR"; }
+    rows.push({id, label, expect, got, ok: got === expect});
+  }
+  matrixRows = rows;
+  const pass = rows.filter(r => r.ok).length, atk = rows.filter(r => r.expect !== "VALID"), gen = rows.filter(r => r.expect === "VALID");
+  score.innerHTML = `<b>${pass} of ${rows.length}</b> scenarios end with the expected code. ${atk.filter(r => r.ok).length} of ${atk.length} attacks rejected, ${gen.filter(r => r.ok).length} of ${gen.length} genuine files accepted.`;
+  $("matrixTable").innerHTML = `<tr><th>ID</th><th>Scenario</th><th>Expected</th><th>Got</th><th>Stopped by</th><th>Result</th><th></th></tr>`
+    + rows.map(r => `<tr><td class="r">${esc(r.id)}</td><td>${esc(r.label)}</td><td class="r">${esc(r.expect)}</td><td class="r">${esc(r.got)}</td><td>${esc(STAGE[r.got] || "-")}</td><td><span class="pill ${r.ok ? "ok" : "bad"}">${r.ok ? "PASS" : "FAIL"}</span></td><td><button type="button" data-open="${esc(r.id)}">Open</button></td></tr>`).join("");
+}
+function initMatrix(){
+  $("matrixRun").addEventListener("click", runMatrix);
+  $("matrixCopy").addEventListener("click", () => {
+    const text = "ID\tScenario\tExpected\tGot\tStopped by\tResult\n" + matrixRows.map(r => [r.id, r.label, r.expect, r.got, STAGE[r.got] || "-", r.ok ? "PASS" : "FAIL"].join("\t")).join("\n");
+    copyText(text, $("matrixNote"));
+  });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b){ loadScenario(b.dataset.open); location.hash = "verify"; } });
+  runMatrix();
+}
+
+/* ============================ ELGAMAL ============================ */
+const B = BigInt;
+const mod = (a, m) => ((a % m) + m) % m;
+function modpow(b, e, m){ let r = 1n; b = mod(b, m); while (e > 0n){ if (e & 1n) r = r*b % m; b = b*b % m; e >>= 1n; } return r; }
+function egcd(a, b){ let [x0,x1,y0,y1] = [1n,0n,0n,1n]; while (b){ const q = a / b; [a,b] = [b, a % b]; [x0,x1] = [x1, x0-q*x1]; [y0,y1] = [y1, y0-q*y1]; } return [a, x0, y0]; }
+const gcd = (a, b) => egcd(mod(a,b||1n), b)[0];
+function inv(a, m){ const [g, x] = egcd(mod(a,m), m); if (g !== 1n) return null; return mod(x, m); }
+function isPrime(n){ if (n < 2n) return false; for (let d = 2n; d*d <= n; d++) if (n % d === 0n) return false; return true; }
+function factors(n){ const f = []; for (let d = 2n; d*d <= n; d++){ if (n % d === 0n){ f.push(d); while (n % d === 0n) n /= d; } } if (n > 1n) f.push(n); return f; }
+const isGenerator = (g, p) => factors(p-1n).every(q => modpow(g, (p-1n)/q, p) !== 1n);
+function solveLin(a, b, m){ a = mod(a,m); b = mod(b,m); const g = egcd(a, m)[0] || m; if (b % g) return [];
+  const a2 = a/g, b2 = b/g, m2 = m/g; const x0 = m2 === 1n ? 0n : mod(b2 * inv(a2, m2), m2); const out = []; for (let i = 0n; i < g; i++) out.push(x0 + i*m2); return out; }
+function eVals(){ const v = id => { const s = $(id).value.trim(); if (!/^\d+$/.test(s)) throw new Error(`Enter a whole number for ${$(id).closest("label").firstChild.textContent.trim()}.`); return B(s); };
+  return {p:v("eP"), a:v("eA"), sk:v("eSk"), x:v("eX"), k:v("eK"), x1:v("eX1"), x2:v("eX2")}; }
+function renderElGamal(){
+  const err = $("eErr"); err.textContent = ""; let V;
+  try { V = eVals(); } catch(e){ err.textContent = e.message; return; }
+  const {p, a:alpha, sk, x, k} = V; const pm = p - 1n;
+  if (p > 1000000n){ err.textContent = "Keep p below 1,000,000 for this calculator."; return; }
+  if (!isPrime(p)){ err.textContent = `${p} is not prime. Choose a prime p.`; return; }
+  if (!(alpha > 1n && alpha < p) || !isGenerator(alpha, p)){ err.textContent = `α = ${alpha} is not a generator of Z*${p}. For p = 467, α = 2 works.`; return; }
+  if (!(sk >= 1n && sk <= p-2n)){ err.textContent = `The private key a must be between 1 and ${p-2n}.`; return; }
+  const kinv = inv(k, pm);
+  if (k < 1n || k >= pm || kinv === null){ err.textContent = `k = ${k} is not coprime to p − 1 = ${pm} (gcd = ${gcd(k, pm)}). Pick another k.`; return; }
+  const xr = mod(x, pm), beta = modpow(alpha, sk, p), gamma = modpow(alpha, k, p);
+  const raw = xr - sk*gamma, delta = mod(raw * kinv, pm);
+  const lhs = modpow(beta, gamma, p) * modpow(gamma, delta, p) % p, rhs = modpow(alpha, xr, p);
+  $("eWork").innerHTML = `<tr><th>Quantity</th><th>Computation</th><th>Value</th></tr>
+    <tr><td>public key β</td><td class="math">α<sup>a</sup> mod p = ${alpha}<sup>${sk}</sup> mod ${p}</td><td class="r">${beta}</td></tr>
+    <tr><td>k⁻¹ mod (p−1)</td><td class="math">extended Euclid: ${k} · ${kinv} = ${k*kinv} ≡ 1 (mod ${pm})</td><td class="r">${kinv}</td></tr>
+    <tr><td>γ</td><td class="math">α<sup>k</sup> mod p = ${alpha}<sup>${k}</sup> mod ${p}</td><td class="r">${gamma}</td></tr>
+    <tr><td>δ</td><td class="math">(x − aγ)·k⁻¹ mod (p−1) = (${xr} − ${sk}·${gamma})·${kinv} mod ${pm} = (${raw})·${kinv} mod ${pm}</td><td class="r">${delta}</td></tr>
+    <tr><td>check, left side</td><td class="math">β<sup>γ</sup>·γ<sup>δ</sup> mod p = ${beta}<sup>${gamma}</sup>·${gamma}<sup>${delta}</sup> mod ${p}</td><td class="r">${lhs}</td></tr>
+    <tr><td>check, right side</td><td class="math">α<sup>x</sup> mod p = ${alpha}<sup>${xr}</sup> mod ${p}</td><td class="r">${rhs}</td></tr>`;
+  $("eVerdict").innerHTML = lhs === rhs
+    ? `<p><span class="stamp ok" style="font-size:22px">Accept</span></p><p>Signature on x = ${xr} is <b>(γ, δ) = (${gamma}, ${delta})</b>. β<sup>γ</sup>γ<sup>δ</sup> ≡ α<sup>x</sup> because aγ + kδ ≡ x (mod p − 1).</p>`
+    : `<p><span class="stamp bad" style="font-size:22px">Reject</span></p>`;
+  // k-reuse attack
+  const x1 = mod(V.x1, pm), x2 = mod(V.x2, pm);
+  if (x1 === x2){ $("atkOut").innerHTML = `<p class="err">Use two different messages.</p>`; return; }
+  const d1 = mod((x1 - sk*gamma) * kinv, pm), d2 = mod((x2 - sk*gamma) * kinv, pm);
+  let found = null;
+  for (const kc of solveLin(d1 - d2, x1 - x2, pm)){ if (modpow(alpha, kc, p) !== gamma) continue;
+    for (const ac of solveLin(gamma, x1 - kc*d1, pm)) if (modpow(alpha, ac, p) === beta){ found = [kc, ac]; break; } if (found) break; }
+  $("atkOut").innerHTML = `<table class="work"><tr><th>Seen by attacker</th><th>Value</th></tr>
+    <tr><td>signature on x₁ = ${x1}</td><td class="r">(${gamma}, ${d1})</td></tr>
+    <tr><td>signature on x₂ = ${x2}</td><td class="r">(${gamma}, ${d2})</td></tr>
+    <tr><td colspan="2" class="note">Same γ in both, so k was reused.</td></tr>
+    <tr><td class="math">solve k·(δ₁ − δ₂) ≡ x₁ − x₂ (mod ${pm})</td><td class="r">k = ${found ? found[0] : "?"}</td></tr>
+    <tr><td class="math">solve a·γ ≡ x₁ − k·δ₁ (mod ${pm})</td><td class="r">a = ${found ? found[1] : "?"}</td></tr></table>
+    <p style="margin-top:10px">${found ? `<span class="ok-t">Private key recovered.</span> α<sup>${found[1]}</sup> mod ${p} = ${modpow(alpha, found[1], p)} = β, so the attacker can now sign anything as this signer.` : `<span class="err">No unique solution for these numbers. Try other messages.</span>`}</p>`;
+}
+function initElGamal(){
+  ["eP","eA","eSk","eX","eK","eX1","eX2"].forEach(id => $(id).addEventListener("input", renderElGamal));
+  $("eReset").addEventListener("click", () => { Object.entries({eP:467,eA:2,eSk:127,eX:100,eK:213,eX1:100,eX2:200}).forEach(([k,v]) => $(k).value = v); renderElGamal(); });
+  $("eRandK").addEventListener("click", () => { try { const p = B($("eP").value), pm = p - 1n; let k;
+    do { k = 2n + B(crypto.getRandomValues(new Uint32Array(1))[0]) % (pm - 2n); } while (gcd(k, pm) !== 1n); $("eK").value = String(k); } catch {} renderElGamal(); });
+  renderElGamal();
+}
+
+
+/* ============================ WHY (plain English) ============================ */
+const WHY = {
+ VALID:"Everything lined up. The document's fingerprint matches, the signature verifies under the signer's public key, and the certificate chain reaches the trusted root and is not revoked.",
+ VALID_MATH_ONLY:"The maths checks out, but nobody asked whose key this is. An impostor can produce exactly this result. Identity needs a certificate chain, so this is not a full pass.",
+ DOCUMENT_MODIFIED:"The signature itself is fine, but the document's current SHA-256 differs from the hash that was signed. Any edit, even one letter, changes the whole hash (the avalanche effect).",
+ SIGNATURE_INVALID:"The RSA-PSS check failed. Either the signature bytes were altered (for example one flipped bit) or the signed attributes, such as the version label, were changed after signing.",
+ WRONG_KEY:"You verified with another person's public key. A signature only verifies under the key pair that made it, so the maths cannot line up.",
+ UNKNOWN_SIGNER:"No certificate in the trusted directory belongs to this key id, so the verifier cannot say who signed. This is the impostor case.",
+ CERT_REVOKED:"The signature is mathematically fine, but the CA has listed the signer's certificate serial on its revocation list, so trust was withdrawn.",
+ CERT_EXPIRED:"The certificate is outside its validity dates, so it is no longer accepted. There is no trusted timestamp here, so expiry is judged at verification time.",
+ CHAIN_UNTRUSTED:"The chain of certificates does not end at a pinned trust anchor, so the verifier has no reason to believe it.",
+ CERT_SIGNATURE_INVALID:"The certificate's own signature does not verify under its issuer's key. A forged or edited certificate looks like this. The document signature may be fine, but the claimed identity cannot be trusted.",
+ CERT_MISMATCH:"The certificate found is not the one named in the signed attributes at signing time.",
+ CERT_WRONG_USAGE:"The certificate is not allowed to sign documents, so it cannot vouch for this one.",
+ CHAIN_INVALID:"An issuer in the chain is not a CA that may sign certificates.",
+ REVOCATION_UNKNOWN:"The revocation list is missing, out of date or unverifiable, so the verifier cannot show the certificate is still good and fails safe.",
+ MALFORMED_SIGNATURE:"The signature file is not a well-formed container: it may be empty, truncated, not JSON, or name an unsupported format or algorithm. Nothing is checked beyond that."
+};
+function whyHtml(r){
+  const cls = r.code === "VALID_MATH_ONLY" ? "warn" : r.valid ? "ok" : "bad";
+  return `<div class="why ${cls}"><b>In plain words:</b> ${esc(WHY[r.code] || r.message)}</div>`;
+}
+function explainWhy(r){ const el = $("labWhy"); if (el) el.innerHTML = whyHtml(r); }
+
+const TOUR = [
+  ["VALID","Valid","Sign as the Controller and verify with the trusted directory."],
+  ["DOCUMENT_MODIFIED","Document modified","Click “Change exam time”."],
+  ["SIGNATURE_INVALID","Signature invalid","Flip one bit of σ, or relabel the version."],
+  ["WRONG_KEY","Wrong key","Verify using a different signer's public key."],
+  ["UNKNOWN_SIGNER","Unknown signer","Sign as the impostor and verify with the trusted directory."],
+  ["VALID_MATH_ONLY","Math OK, identity unchecked","Sign as the impostor and verify with the signer's own public key."],
+  ["CERT_REVOKED","Certificate revoked","Sign as a certified signer and click “Revoke signer's certificate”."]
+];
+const tourSeen = new Set();
+function renderTour(){
+  $("tourCodes").innerHTML = TOUR.map(([c, n, h]) => { const got = tourSeen.has(c);
+    return `<div class="codeitem ${got ? "got" : ""}"><span class="tick" aria-hidden="true">${got ? "✓" : ""}</span><div><div><b>${esc(n)}</b> <span class="pill ${got ? "ok" : "na"}">${got ? "REACHED" : "TO DO"}</span></div><div class="note"><span class="mono">${c}</span><br>${esc(h)}</div></div></div>`; }).join("");
+  const n = TOUR.filter(t => tourSeen.has(t[0])).length;
+  $("tourCount").textContent = n + " / " + TOUR.length;
+  $("tourCount").className = "pill " + (n === TOUR.length ? "ok" : "na");
+}
+
+/* ============================ BACKEND ENGINE ============================ */
+let bTamper = false, bTimer = null;
+const hx = (u, n=32) => [...u.slice(0,n)].map(b => b.toString(16).padStart(2,"0")).join(" ") + (u.length > n ? " …" : "");
+function stepHtml(n, title, plain, tech, val, st){
+  return `<div class="step ${st||""}"><span class="num">${n}</span><h3>${title}${st ? ` <span class="pill ${st}">${st === "ok" ? "PASS" : "FAIL"}</span>` : ""}</h3>
+  <div class="body"><p class="plain">${plain}</p>${val ? `<div class="val">${val}</div>` : ""}<details><summary>Behind the scenes</summary><p>${tech}</p></details></div></div>`;
+}
+async function runPipeline(){
+  const out = $("bSteps"); if (!lab.ready){ out.innerHTML = '<p class="note">Keys are still being generated…</p>'; setTimeout(runPipeline, 600); return; }
+  $("bStatus").textContent = "Keys ready. Edit any input and the steps update.";
+  const msg = $("bMsg").value, id = lab.ids[$("bSigner").value], ver = $("bVer").value || "v1";
+  const bytes = enc.encode(msg), h = await sha256hex(bytes), kid = (await importPem(id.pem)).kid;
+  const attrs = {format:FORMAT, algorithm:ALG, document:{filename:"message.txt", size:bytes.length, sha256:h, version:ver},
+    signer:{key_id:kid, common_name:id.name, role:id.role, certificate_serial:id.cert ? id.cert.serial : null}, signed_at_utc:isoNow()};
+  const canon = canonical(attrs), cb = enc.encode(canon), dg = await sha256hex(cb);
+  const sig = new Uint8Array(await subtle.sign(PSS, id.kp.privateKey, cb));
+  const recv = enc.encode(bTamper ? msg + "!" : msg), rh = await sha256hex(recv);
+  const hashOk = rh === h;
+  const mathOk = await pssVerify((await importPem(id.pem)).key, cb, sig);
+  let chain = null; if (id.cert) chain = await lab.store.validate(id.cert, "document-signing");
+  const trustOk = !!(chain && chain.ok);
+  let html = "";
+  html += stepHtml(1, "Message to bytes", `Computers sign bytes, not text. Your ${msg.length} characters become ${bytes.length} UTF-8 bytes.`,
+    "TextEncoder converts each character to its UTF-8 bytes. Even an invisible trailing space or a different line ending would produce different bytes, and therefore a different hash.", esc(hx(bytes)));
+  html += stepHtml(2, "SHA-256 fingerprint", "The bytes are compressed into a fixed 256-bit digest. It is one-way: you cannot rebuild the message from it.",
+    "SHA-256 runs 64 rounds of mixing over 512-bit blocks. Signing the short hash instead of the whole file keeps RSA fast, and the avalanche effect means any change gives an unrelated hash.", esc(h));
+  html += stepHtml(3, "Build the signed attributes", "The hash is packaged with the signer, version and time, so those facts are protected by the signature too.",
+    "Keys are sorted and spaces removed (canonical JSON) so the signer and verifier produce byte-identical text. Changing the version label later breaks the signature.", esc(canon));
+  html += stepHtml(4, "RSA-PSS padding", "Before the private-key maths, the digest is padded with random salt. Signing the same message twice gives different signatures.",
+    `mHash = SHA-256(attributes) = ${dg.slice(0,16)}…<br>M′ = 00×8 ‖ mHash ‖ salt (32 random bytes) &rarr; H = SHA-256(M′)<br>DB = padding ‖ 01 ‖ salt &rarr; maskedDB = DB ⊕ MGF1(H)<br>EM = maskedDB ‖ H ‖ BC. The browser (WebCrypto) does this internally, so the salt is not exposed.`,
+    "mHash = " + esc(dg));
+  html += stepHtml(5, "Sign with the private key", `EM is raised to the private exponent: σ = EM<sup>d</sup> mod n. The result is ${sig.length} bytes (2048-bit key).`,
+    "Only the holder of d can compute this. d never leaves the signer. The verifier needs only the public pair (n, e).", esc(hx(sig, 48)));
+  html += stepHtml(6, "Receiver re-hashes the message", bTamper ? "Tamper is ON: the receiver got the message with an extra “!” on the end." : "The receiver hashes the bytes they actually received.",
+    "If the new hash differs from the hash inside the signed attributes, the document is not the one that was signed.", `received ${esc(rh)}<br>signed &nbsp;&nbsp;${esc(h)}`, hashOk ? "ok" : "bad");
+  html += stepHtml(7, "Verify σ with the public key", "σ is raised to the public exponent e, the padding is decoded, and the result is compared with a fresh hash of the attributes.",
+    "σ<sup>e</sup> mod n recovers EM. The verifier recomputes H from the attributes and the recovered salt. If it matches, only the private key holder could have produced σ.", "RSA-PSS verify: " + (mathOk ? "signature matches" : "no match"), mathOk ? "ok" : "bad");
+  html += stepHtml(8, "Who owns this key? Certificate chain",
+    id.cert ? "The signer's certificate must chain to the trusted root, be in date, and not be revoked." : "The impostor has no certificate, so nothing links this key to the name it claims.",
+    "Each certificate is itself an RSA-PSS signature by its issuer over the signer's name and public key. This is what turns maths into identity.",
+    id.cert ? esc(chain.message) : "UNKNOWN_SIGNER: no certificate in the trusted directory", trustOk ? "ok" : "bad");
+  const final = hashOk && mathOk && trustOk;
+  html += `<div class="why ${final ? "ok" : "bad"}"><b>Final verdict: ${final ? "VALID" : "INVALID"}.</b> ${final ? "All three questions passed: same document, genuine signature, trusted identity." : "At least one of the three questions failed: is it the same document, is the signature genuine, is the identity trusted?"}</div>`;
+  out.innerHTML = html;
+}
+function renderToyRsa(){
+  const err = $("rErr"); err.textContent = ""; const g = id => $(id).value.trim();
+  if ([ "rP","rQ","rE","rM","rM2" ].some(i => !/^\d+$/.test(g(i)))){ err.textContent = "Enter whole numbers in every field."; return; }
+  const p = B(g("rP")), q = B(g("rQ")), e = B(g("rE")), m = B(g("rM")), m2 = B(g("rM2"));
+  if (p > 100000n || q > 100000n){ err.textContent = "Keep p and q below 100,000."; return; }
+  if (!isPrime(p) || !isPrime(q)){ err.textContent = "p and q must both be prime."; return; }
+  if (p === q){ err.textContent = "p and q must be different."; return; }
+  const n = p*q, phi = (p-1n)*(q-1n);
+  if (!(e > 1n && e < phi) || gcd(e, phi) !== 1n){ err.textContent = `e must be between 2 and ${phi-1n} and coprime to φ = ${phi}. Try 17 or 65537 (if φ is larger).`; return; }
+  if (m >= n || m2 >= n){ err.textContent = `m and m′ must be smaller than n = ${n}.`; return; }
+  const d = inv(e, phi), s = modpow(m, d, n), back = modpow(s, e, n), ok = back === m2;
+  $("rWork").innerHTML = `<tr><th>Step</th><th>Computation</th><th>Value</th></tr>
+   <tr><td>modulus n</td><td class="math">p·q = ${p}·${q}</td><td class="r">${n}</td></tr>
+   <tr><td>φ(n)</td><td class="math">(p−1)(q−1) = ${p-1n}·${q-1n}</td><td class="r">${phi}</td></tr>
+   <tr><td>private d</td><td class="math">e⁻¹ mod φ: ${e}·${d} = ${e*d} ≡ 1 (mod ${phi})</td><td class="r">${d}</td></tr>
+   <tr><td>sign σ</td><td class="math">m<sup>d</sup> mod n = ${m}<sup>${d}</sup> mod ${n}</td><td class="r">${s}</td></tr>
+   <tr><td>verify</td><td class="math">σ<sup>e</sup> mod n = ${s}<sup>${e}</sup> mod ${n}</td><td class="r">${back}</td></tr>
+   <tr><td>compare</td><td class="math">${back} vs received m′ = ${m2}</td><td class="r">${ok ? "equal" : "different"}</td></tr>`;
+  $("rVerdict").innerHTML = `<div class="why ${ok ? "ok" : "bad"}"><b>${ok ? "Accept" : "Reject"}.</b> ${ok ? "Recovering σ<sup>e</sup> gives the same value as the message hash, so the signature is genuine." : "The recovered value does not equal the received hash, so the message changed or the signature was not made with d."}</div>`;
+}
+function initBackend(){
+  const rerun = () => { clearTimeout(bTimer); bTimer = setTimeout(runPipeline, 200); };
+  ["bMsg","bVer"].forEach(i => $(i).addEventListener("input", rerun)); $("bSigner").addEventListener("change", runPipeline);
+  $("bRun").addEventListener("click", runPipeline);
+  $("bTamper").addEventListener("click", () => { bTamper = !bTamper; setPressed("bTamper", bTamper); runPipeline(); });
+  ["rP","rQ","rE","rM","rM2"].forEach(i => $(i).addEventListener("input", renderToyRsa));
+  $("rReset").addEventListener("click", () => { Object.entries({rP:61,rQ:53,rE:17,rM:65,rM2:65}).forEach(([k,v]) => $(k).value = v); renderToyRsa(); });
+  $("rTam").addEventListener("click", () => { $("rM2").value = String(Number($("rM2").value||0) + 1); renderToyRsa(); });
+  renderToyRsa(); runPipeline();
+}
+
+/* ============================ ROUTING ============================ */
+const VIEWS = ["lab","verify","matrix","backend","elgamal","how"];
+function route(focus){
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "lab";
+  document.querySelectorAll("[data-view]").forEach(s => s.hidden = s.dataset.view !== v);
+  document.querySelectorAll("nav.tabs a").forEach(a => a.dataset.tab === v ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  if (focus === true){ const h = document.querySelector('[data-view="' + v + '"] h2'); if (h){ h.setAttribute("tabindex", "-1"); h.focus(); } }
+}
+window.addEventListener("hashchange", () => route(true));
+route(); initLab(); initVerify(); initMatrix(); initElGamal(); initBackend();
+</script>
+
+</body></html>
